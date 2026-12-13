@@ -74,10 +74,13 @@ jobs:
       - name: Test
         run: cargo test --verbose
 
+      - name: Test generated tables
+        run: cargo test -p xtask
+
       - name: Verify composition LUT is reproducible
         run: |
-          cargo run -p xtask -- build-lut src/standard/shupai_map.rs src/standard/zipai_map.rs src/standard/wanzi_19_map.rs src/standard/lut.rs
-          git diff --exit-code -- src/standard/lut.rs
+          cargo run -p xtask -- build-lut src/standard/merge_table.rs
+          git diff --exit-code -- src/standard/merge_table.rs
 
       - name: Verify packaged build and distribution size
         run: |

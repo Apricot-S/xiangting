@@ -9,7 +9,7 @@ mod forward;
 #[cfg(not(feature = "build-map"))]
 mod hash;
 #[cfg(not(feature = "build-map"))]
-mod lut;
+mod merge_table;
 #[cfg(not(feature = "build-map"))]
 mod necessary_tiles;
 #[cfg(not(feature = "build-map"))]

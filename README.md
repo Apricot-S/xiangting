@@ -153,9 +153,7 @@ xiangting$ scripts/build_table.sh && scripts/build_map.sh
 To regenerate only the composition LUT from the existing suit dictionaries:
 
 ```sh
-cargo run --release -p xtask -- build-lut \
-    src/standard/shupai_map.rs src/standard/zipai_map.rs \
-    src/standard/wanzi_19_map.rs src/standard/lut.rs
+cargo run --release -p xtask -- build-lut src/standard/merge_table.rs
 ```
 
 See [the algorithm notes](docs/algorithm.md) for the forward/backward design,

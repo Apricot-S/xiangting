@@ -23,8 +23,8 @@ with IDs, while remaining within the distribution budget. Only the selected
 encoding is generated and shipped.
 
 Forward tables occupy 150,120 bytes and backward tables occupy 1,598,400 bytes.
-The three leaf ID maps occupy 448,505 bytes. The 5,360 bytes of dictionaries
-are compiled only for tests and remain in source for regeneration. Existing
+The three leaf ID maps occupy 448,505 bytes. Suit dictionaries live in `xtask/data`.
+Intermediate dictionaries exist only during generation and verification. Existing
 necessary/unnecessary mask tables occupy 10,764,120 bytes and are unchanged.
 These are array payload sizes, excluding hash tables, alignment, and code.
 
@@ -38,8 +38,9 @@ After fixing the meld/pair split, suit target sets form a Cartesian product
 and their distances add. Every part of an optimal complete target must thus
 be a local minimizer. The generator records every split whose two costs sum to
 the parent minimum. For each forward row, the matching backward row contains
-two `u16` state sets per parent state (ten states in each intermediate row,
-five in each final row). At runtime, the final lookup selects the required
+one `u32` per parent state (ten states in each intermediate row,
+five in each final row). The low 16 bits hold left states, and the high 16 bits hold right states.
+At runtime, the final lookup selects the required
 meld count, then each intermediate lookup unions the requested entries.
 The state sets retain all tied predecessors, and leaf
 masks are still selected using the original hand hashes.
@@ -71,6 +72,33 @@ required. The library remains `no_std`, with Rust 1.85 as its MSRV.
   packed values, and both mask maps were checked unchanged.
 - Full-hand exhaustive correctness tests are deliberately not run; the existing
   ignored tests remain available for separate long-running verification.
+
+## Packed backward table layout
+
+The backward tables are flat arrays. Intermediate lookups use
+`row * 10 + state`, and final lookups use `row * 5 + melds`.
+Both layouts below store 399,600 packed entries (1,598,400 bytes).
+
+Local comparison on Windows x86-64 with Rust 1.100.1, in ns/hand.
+A temporary paired benchmark linked both implementations, used the
+100,000-hand pools from `benches/algorithm.rs` (seed 42), and checked
+equal results before timing. Each run alternated which layout went first
+over 20 paired passes per API. Each cell is the median of three run medians.
+
+| Case | Necessary 1D | Necessary 2D | Unnecessary 1D | Unnecessary 2D |
+|---|---:|---:|---:|---:|
+| 4p mixed | 109.93 | 112.57 | 125.12 | 123.62 |
+| 4p 13 | 238.71 | 234.28 | 268.57 | 284.70 |
+| 4p 14 | 236.19 | 239.65 | 270.65 | 273.52 |
+| 4p flush 14 | 125.52 | 127.96 | 192.45 | 193.75 |
+| 3p mixed | 130.57 | 131.73 | 126.42 | 132.15 |
+| 3p 13 | 246.29 | 256.40 | 278.31 | 284.28 |
+| 3p 14 | 255.05 | 263.01 | 282.65 | 288.56 |
+| 3p flush 14 | 145.29 | 152.31 | 194.18 | 198.45 |
+
+The flat layout took less time in 14 of 16 comparisons. The median reduction
+across conditions was 2.1%. Some differences were small compared with
+run-to-run variation. Results may vary by compiler and CPU.
 
 ## Local performance experiment before backward tables
 
@@ -113,12 +141,10 @@ measured as comparative benchmarks.
 ## Generation and distribution
 
 `scripts/build_map.sh` generates local distances/masks and then the composition
-LUT. To regenerate just the composition LUT from the embedded suit dictionaries:
+LUT. To regenerate just the composition LUT from the suit dictionaries in `xtask/data`:
 
 ```sh
-cargo run --release -p xtask -- build-lut \
-  src/standard/shupai_map.rs src/standard/zipai_map.rs \
-  src/standard/wanzi_19_map.rs src/standard/lut.rs
+cargo run --release -p xtask -- build-lut src/standard/merge_table.rs
 ```
 
 The generated Rust sources are included in the crate. CI checks that composition
