@@ -3,21 +3,24 @@
 // This file is part of https://github.com/Apricot-S/xiangting
 
 use super::hash::{hash_19m, hash_shupai, hash_zipai};
-use super::lut::{DIRECT_FOUR, DIRECT_THREE, MERGE_ZS, MERGE_ZSP, ZS_PATTERNS, ZSP_PATTERNS};
-use super::shupai_map::{SHUPAI_PATTERN_MAP, SHUPAI_PATTERNS};
-use super::wanzi_19_map::{WANZI_19_PATTERN_MAP, WANZI_19_PATTERNS};
-use super::zipai_map::{ZIPAI_PATTERN_MAP, ZIPAI_PATTERNS};
+use super::lut::{
+    BACKWARD_FOUR, BACKWARD_THREE, BACKWARD_ZS, BACKWARD_ZSP, DIRECT_FOUR, DIRECT_THREE, MERGE_ZS,
+    MERGE_ZSP, SHUPAI_WIDTH, WANZI_19_WIDTH,
+};
+use super::shupai_map::SHUPAI_PATTERN_MAP;
+use super::wanzi_19_map::WANZI_19_PATTERN_MAP;
+use super::zipai_map::ZIPAI_PATTERN_MAP;
 use crate::bingpai::{Bingpai, PlayerRule};
 
-type Costs = [u8; 10];
+type OptimalStates = (u16, u16);
 
 pub(super) struct Forward {
     pub(super) hashes: [usize; 4], // man, pin, sou, honors
     pub(super) number: u8,
-    ids: [usize; 4],
-    zs: usize,
-    zsp: usize,
-    target: usize,
+    sou_row: usize,
+    pin_row: usize,
+    final_row: usize,
+    melds: usize,
 }
 
 impl Forward {
@@ -28,97 +31,53 @@ impl Forward {
         let iz = usize::from(ZIPAI_PATTERN_MAP[hz]);
         let hs = hash_shupai(&counts[18..27]);
         let is = usize::from(SHUPAI_PATTERN_MAP[hs]);
-        let zs = usize::from(MERGE_ZS[iz * SHUPAI_PATTERNS.len() + is]);
+        let sou_row = iz * SHUPAI_WIDTH + is;
+        let zs = usize::from(MERGE_ZS[sou_row]);
         let hp = hash_shupai(&counts[9..18]);
         let ip = usize::from(SHUPAI_PATTERN_MAP[hp]);
-        let zsp = usize::from(MERGE_ZSP[zs * SHUPAI_PATTERNS.len() + ip]);
-        let target = 5 + usize::from(hand.num_required_bingpai_mianzi());
-        let (hm, im, number) = if R::IS_THREE_PLAYER {
+        let pin_row = zs * SHUPAI_WIDTH + ip;
+        let zsp = usize::from(MERGE_ZSP[pin_row]);
+        let melds = usize::from(hand.num_required_bingpai_mianzi());
+        let (hm, final_row, number) = if R::IS_THREE_PLAYER {
             let hm = hash_19m(&counts[..9]);
-            let im = usize::from(WANZI_19_PATTERN_MAP[hm]);
-            (
-                hm,
-                im,
-                DIRECT_THREE[zsp * WANZI_19_PATTERNS.len() + im][target - 5],
-            )
+            let row = zsp * WANZI_19_WIDTH + usize::from(WANZI_19_PATTERN_MAP[hm]);
+            (hm, row, DIRECT_THREE[row][melds])
         } else {
             let hm = hash_shupai(&counts[..9]);
-            let im = usize::from(SHUPAI_PATTERN_MAP[hm]);
-            (
-                hm,
-                im,
-                DIRECT_FOUR[zsp * SHUPAI_PATTERNS.len() + im][target - 5],
-            )
+            let row = zsp * SHUPAI_WIDTH + usize::from(SHUPAI_PATTERN_MAP[hm]);
+            (hm, row, DIRECT_FOUR[row][melds])
         };
         Self {
             hashes: [hm, hp, hs, hz],
             number,
-            ids: [im, ip, is, iz],
-            zs,
-            zsp,
-            target,
+            sou_row,
+            pin_row,
+            final_row,
+            melds,
         }
     }
 
-    /// The same optimal states support either mask. Keep *all* equal minima.
+    /// Each backward table uses the same row as its forward lookup.
     pub(super) fn needed<R: PlayerRule>(&self) -> [u16; 4] {
-        let m = if R::IS_THREE_PLAYER {
-            &WANZI_19_PATTERNS[self.ids[0]]
+        let (zsp, man) = if R::IS_THREE_PLAYER {
+            BACKWARD_THREE[self.final_row][self.melds]
         } else {
-            &SHUPAI_PATTERNS[self.ids[0]]
+            BACKWARD_FOUR[self.final_row][self.melds]
         };
-        let (zsp, man) = backward_state(&ZSP_PATTERNS[self.zsp], m, self.target, self.number);
-        let (zs, pin) = backward(
-            &ZS_PATTERNS[self.zs],
-            &SHUPAI_PATTERNS[self.ids[1]],
-            &ZSP_PATTERNS[self.zsp],
-            zsp,
-        );
-        let (honors, sou) = backward(
-            &ZIPAI_PATTERNS[self.ids[3]],
-            &SHUPAI_PATTERNS[self.ids[2]],
-            &ZS_PATTERNS[self.zs],
-            zs,
-        );
+        let (zs, pin) = backward(&BACKWARD_ZSP[self.pin_row], zsp);
+        let (honors, sou) = backward(&BACKWARD_ZS[self.sou_row], zs);
         [man, pin, sou, honors]
     }
 }
 
-/// Project the optimal splits onto each child. Pair correlations are unnecessary
-/// because the result is a union of tiles, rather than an enumeration of hands.
-fn backward(a: &Costs, b: &Costs, c: &Costs, mut needed: u16) -> (u16, u16) {
+// Union the optimal child states for every requested parent state.
+fn backward(row: &[OptimalStates; 10], mut needed: u16) -> OptimalStates {
     let (mut left, mut right) = (0, 0);
     while needed != 0 {
-        let state = needed.trailing_zeros() as usize;
+        let (l, r) = row[needed.trailing_zeros() as usize];
         needed &= needed - 1;
-        let (left_states, right_states) = backward_state(a, b, state, c[state]);
-        left |= left_states;
-        right |= right_states;
-    }
-    (left, right)
-}
-
-#[inline]
-#[allow(clippy::needless_range_loop)] // The same split indexes both cost arrays and bitsets.
-fn backward_state(a: &Costs, b: &Costs, state: usize, cost: u8) -> (u16, u16) {
-    let (mut left, mut right) = (0, 0);
-    let melds = state % 5;
-    for meld in 0..=melds {
-        let other = state - meld;
-        if a[meld] + b[other] == cost {
-            left |= 1 << meld;
-            right |= 1 << other;
-        }
-    }
-    if state >= 5 {
-        for meld in 0..=melds {
-            let paired = 5 + meld;
-            let other = melds - meld;
-            if a[paired] + b[other] == cost {
-                left |= 1 << paired;
-                right |= 1 << other;
-            }
-        }
+        left |= l;
+        right |= r;
     }
     (left, right)
 }
@@ -135,10 +94,18 @@ pub(super) fn union_masks(masks: &[u16; 10], mut needed: u16) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::standard::lut::{ZS_PATTERNS, ZSP_PATTERNS};
+    use crate::standard::shupai_map::SHUPAI_PATTERNS;
+    use crate::standard::wanzi_19_map::WANZI_19_PATTERNS;
+    use crate::standard::zipai_map::ZIPAI_PATTERNS;
+    type Costs = [u8; 10];
 
     // Enumerate the Cartesian product independently of the runtime split loops.
     // Besides the minimum, test all minimizers, including output state zero.
-    fn check_costs(a: &Costs, b: &Costs, costs: &Costs, first_state: usize) {
+    fn check_costs(a: &Costs, b: &Costs, costs: &Costs, row: &[OptimalStates]) {
+        let first_state = 10 - row.len();
+        let mut states = [(0, 0); 10];
+        states[first_state..].copy_from_slice(row);
         let mut all_left = 0;
         let mut all_right = 0;
         let mut needed = 0;
@@ -164,41 +131,74 @@ mod tests {
             }
             assert_eq!(cost, minimum);
             assert_eq!(
-                backward(a, b, costs, 1 << state),
+                backward(&states, 1 << state),
                 (expected_left, expected_right)
             );
             all_left |= expected_left;
             all_right |= expected_right;
             needed |= 1 << state;
         }
-        assert_eq!(backward(a, b, costs, needed), (all_left, all_right));
-        assert_eq!(backward(a, b, costs, 0), (0, 0));
+        assert_eq!(backward(&states, needed), (all_left, all_right));
+        assert_eq!(backward(&states, 0), (0, 0));
     }
 
-    fn check_table(left: &[Costs], right: &[Costs], output: &[Costs], table: &[u8]) {
+    fn check_table(
+        left: &[Costs],
+        right: &[Costs],
+        output: &[Costs],
+        table: &[u8],
+        rows: &[[OptimalStates; 10]],
+    ) {
         for (left_id, a) in left.iter().enumerate() {
             for (right_id, b) in right.iter().enumerate() {
                 let costs = &output[usize::from(table[left_id * right.len() + right_id])];
-                check_costs(a, b, costs, 0);
+                check_costs(a, b, costs, &rows[left_id * right.len() + right_id]);
             }
         }
     }
 
-    fn check_final_table(left: &[Costs], right: &[Costs], table: &[[u8; 5]]) {
+    fn check_final_table(
+        left: &[Costs],
+        right: &[Costs],
+        table: &[[u8; 5]],
+        rows: &[[OptimalStates; 5]],
+    ) {
         for (left_id, a) in left.iter().enumerate() {
             for (right_id, b) in right.iter().enumerate() {
                 let mut costs = [0; 10];
                 costs[5..].copy_from_slice(&table[left_id * right.len() + right_id]);
-                check_costs(a, b, &costs, 5);
+                check_costs(a, b, &costs, &rows[left_id * right.len() + right_id]);
             }
         }
     }
 
     #[test]
     fn every_lut_entry_and_all_optimal_predecessors() {
-        check_table(&ZIPAI_PATTERNS, &SHUPAI_PATTERNS, &ZS_PATTERNS, &MERGE_ZS);
-        check_table(&ZS_PATTERNS, &SHUPAI_PATTERNS, &ZSP_PATTERNS, &MERGE_ZSP);
-        check_final_table(&ZSP_PATTERNS, &SHUPAI_PATTERNS, &DIRECT_FOUR);
-        check_final_table(&ZSP_PATTERNS, &WANZI_19_PATTERNS, &DIRECT_THREE);
+        check_table(
+            &ZIPAI_PATTERNS,
+            &SHUPAI_PATTERNS,
+            &ZS_PATTERNS,
+            &MERGE_ZS,
+            &BACKWARD_ZS,
+        );
+        check_table(
+            &ZS_PATTERNS,
+            &SHUPAI_PATTERNS,
+            &ZSP_PATTERNS,
+            &MERGE_ZSP,
+            &BACKWARD_ZSP,
+        );
+        check_final_table(
+            &ZSP_PATTERNS,
+            &SHUPAI_PATTERNS,
+            &DIRECT_FOUR,
+            &BACKWARD_FOUR,
+        );
+        check_final_table(
+            &ZSP_PATTERNS,
+            &WANZI_19_PATTERNS,
+            &DIRECT_THREE,
+            &BACKWARD_THREE,
+        );
     }
 }

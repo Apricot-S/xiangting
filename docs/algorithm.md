@@ -22,8 +22,9 @@ experiment. They use 97,920 additional bytes of composition tables compared
 with IDs, while remaining within the distribution budget. Only the selected
 encoding is generated and shipped.
 
-Composition tables occupy 150,120 bytes; the three leaf ID maps occupy 448,505
-bytes; leaf and intermediate cost dictionaries occupy 5,360 bytes. Existing
+Forward tables occupy 150,120 bytes and backward tables occupy 1,598,400 bytes.
+The three leaf ID maps occupy 448,505 bytes. The 5,360 bytes of dictionaries
+are compiled only for tests and remain in source for regeneration. Existing
 necessary/unnecessary mask tables occupy 10,764,120 bytes and are unchanged.
 These are array payload sizes, excluding hash tables, alignment, and code.
 
@@ -35,8 +36,12 @@ attaining the minimum for the specified meld/pair count.
 
 After fixing the meld/pair split, suit target sets form a Cartesian product
 and their distances add. Every part of an optimal complete target must thus
-be a local minimizer. Backward visits every split whose two costs sum to the
-parent minimum. Its `u16` state sets retain all tied predecessors, and leaf
+be a local minimizer. The generator records every split whose two costs sum to
+the parent minimum. For each forward row, the matching backward row contains
+two `u16` state sets per parent state (ten states in each intermediate row,
+five in each final row). At runtime, the final lookup selects the required
+meld count, then each intermediate lookup unions the requested entries.
+The state sets retain all tied predecessors, and leaf
 masks are still selected using the original hand hashes.
 
 Projecting optimal splits onto separate child state sets is sufficient because
@@ -67,7 +72,10 @@ required. The library remains `no_std`, with Rust 1.85 as its MSRV.
 - Full-hand exhaustive correctness tests are deliberately not run; the existing
   ignored tests remain available for separate long-running verification.
 
-## Local performance experiment
+## Local performance experiment before backward tables
+
+These measurements used runtime split enumeration. They do not measure
+the current backward tables.
 
 `cargo bench --bench algorithm` pre-generates 100,000 hands per case with seed
 42. Input generation is not timed. Each API is warmed up, then the median of
