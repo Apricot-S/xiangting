@@ -11,9 +11,10 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
-type PartialReplacementNumbers = [u8; 10];
+/// Partial replacement numbers
+type Costs = [u8; 10];
 
-fn unpack(v: u32) -> PartialReplacementNumbers {
+fn unpack(v: u32) -> Costs {
     let shifts = [0, 0, 2, 5, 9, 13, 15, 18, 22, 26];
     let masks = [0, 3, 7, 15, 15, 3, 7, 15, 15, 15];
     core::array::from_fn(|i| u8::try_from((v >> shifts[i]) & masks[i]).unwrap())
@@ -21,10 +22,7 @@ fn unpack(v: u32) -> PartialReplacementNumbers {
 
 type OptimalStates = (u16, u16);
 
-fn combine(
-    a: &PartialReplacementNumbers,
-    b: &PartialReplacementNumbers,
-) -> (PartialReplacementNumbers, [OptimalStates; 10]) {
+fn combine(a: &Costs, b: &Costs) -> (Costs, [OptimalStates; 10]) {
     let mut numbers = [u8::MAX; 10];
     let mut backward = [(0, 0); 10];
     for (state, minimum) in numbers.iter_mut().enumerate() {
@@ -47,15 +45,13 @@ fn combine(
     (numbers, backward)
 }
 
-fn patterns(
-    values: impl Iterator<Item = PartialReplacementNumbers>,
-) -> Vec<PartialReplacementNumbers> {
+fn patterns(values: impl Iterator<Item = Costs>) -> Vec<Costs> {
     let result: Vec<_> = values.collect::<BTreeSet<_>>().into_iter().collect();
     assert!(result.len() <= 256, "pattern IDs must fit in u8");
     result
 }
 
-fn id(values: &[PartialReplacementNumbers], value: &PartialReplacementNumbers) -> u8 {
+fn id(values: &[Costs], value: &Costs) -> u8 {
     u8::try_from(values.binary_search(value).unwrap()).unwrap()
 }
 
@@ -103,7 +99,7 @@ fn numbers(source: &str, name: &str) -> Vec<u32> {
 
 #[allow(clippy::chunks_exact_to_as_chunks)] // as_chunks requires Rust 1.88; MSRV is 1.85.
 #[allow(clippy::manual_is_multiple_of)] // is_multiple_of requires Rust 1.87.
-fn read_map(path: &Path, name: &str) -> io::Result<Vec<PartialReplacementNumbers>> {
+fn read_map(path: &Path, name: &str) -> io::Result<Vec<Costs>> {
     let source = fs::read_to_string(path)?;
     if source.contains(&format!("static {name}_REPLACEMENT_NUMBER_MAP:")) {
         let packed = numbers(&source, &format!("{name}_REPLACEMENT_NUMBER_MAP"));
@@ -141,12 +137,7 @@ fn read_map(path: &Path, name: &str) -> io::Result<Vec<PartialReplacementNumbers
     }
 }
 
-fn merge_table(
-    w: &mut impl Write,
-    name: &str,
-    a: &[PartialReplacementNumbers],
-    b: &[PartialReplacementNumbers],
-) -> io::Result<Vec<PartialReplacementNumbers>> {
+fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<Vec<Costs>> {
     let (combined, backward): (Vec<_>, Vec<_>) = a
         .iter()
         .flat_map(|x| b.iter().map(move |y| combine(x, y)))
@@ -164,12 +155,7 @@ fn merge_table(
     Ok(dictionary)
 }
 
-fn final_table(
-    w: &mut impl Write,
-    name: &str,
-    a: &[PartialReplacementNumbers],
-    b: &[PartialReplacementNumbers],
-) -> io::Result<()> {
+fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<()> {
     // A complete hand always has a pair. Keep only states 5 through 9.
     let mut direct = Vec::<[u8; 5]>::new();
     let mut backward = Vec::<[OptimalStates; 5]>::new();
