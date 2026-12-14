@@ -15,26 +15,7 @@ use super::core::{NecessaryTilesMapValue, UnnecessaryTilesMapValue};
 // [7] : 1 pair, 2 melds
 // [8] : 1 pair, 3 melds
 // [9] : 1 pair, 4 melds
-#[cfg(test)]
-pub(super) type UnpackedNumbers = [u32; 10];
 pub(super) type UnpackedTiles = [u16; 10];
-
-#[cfg(test)]
-#[inline]
-pub(super) fn unpack_replacement_number(pack: u32) -> UnpackedNumbers {
-    [
-        0u32,
-        pack & 0b11,
-        (pack >> 2) & 0b111,
-        (pack >> 5) & 0b1111,
-        (pack >> 9) & 0b1111,
-        (pack >> 13) & 0b11,
-        (pack >> 15) & 0b111,
-        (pack >> 18) & 0b1111,
-        (pack >> 22) & 0b1111,
-        (pack >> 26) & 0b1111,
-    ]
-}
 
 #[inline]
 #[allow(clippy::cast_possible_truncation)]
@@ -73,22 +54,6 @@ pub(super) fn unpack_unnecessary_tiles(pack: &UnnecessaryTilesMapValue) -> Unpac
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_unpack_replacement_number() {
-        // 23489x : [0, 1, 1, 1, 0, 0, 0, 1, 1]
-        let pack: u32 = /* 0u32 | 0 | */ (1 << 2)
-            | (4 << 5)
-            | (7 << 9)
-            | (1 << 13)
-            | (1 << 15)
-            | (3 << 18)
-            | (6 << 22)
-            | (9 << 26);
-        let unpacked: UnpackedNumbers = [0, 0, 1, 4, 7, 1, 1, 3, 6, 9];
-
-        assert_eq!(unpack_replacement_number(pack), unpacked);
-    }
 
     #[test]
     fn test_unpack_necessary_tiles() {
