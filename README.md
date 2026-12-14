@@ -151,15 +151,6 @@ need to run a generator or download data when building this crate.
 bash scripts/build_table.sh && bash scripts/build_map.sh && bash scripts/build_merge_table.sh
 ```
 
-To regenerate only the composition LUT from the existing suit dictionaries:
-
-```sh
-bash scripts/build_merge_table.sh
-```
-
-See [the algorithm notes](docs/algorithm.md) for the forward/backward design,
-validation, benchmarks, and distribution size budget.
-
 ## License
 
 Copyright (c) Apricot S. All rights reserved.
