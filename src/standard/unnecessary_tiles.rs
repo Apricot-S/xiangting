@@ -15,6 +15,7 @@ pub(in super::super) fn calculate_unnecessary_tiles<R: PlayerRule>(
 ) -> (u8, TileFlags) {
     let forward = Forward::new(bingpai);
     let needed = forward.needed::<R>();
+
     let [m, p, s, z] = forward.hashes;
     let man = if R::IS_THREE_PLAYER {
         &WANZI_19_UNNECESSARY_TILES_MAP[m]
@@ -27,11 +28,14 @@ pub(in super::super) fn calculate_unnecessary_tiles<R: PlayerRule>(
         &SHUPAI_UNNECESSARY_TILES_MAP[s],
         &ZIPAI_UNNECESSARY_TILES_MAP[z],
     ];
+
     let mut tiles = 0;
-    for (i, mask) in masks.into_iter().enumerate() {
-        tiles |=
-            TileFlags::from(union_masks(&unpack_unnecessary_tiles(mask), needed[i])) << (i * 9);
+    for (i, packed) in masks.into_iter().enumerate() {
+        let state_masks = unpack_unnecessary_tiles(packed);
+        let suit_mask = union_masks(&state_masks, needed[i]);
+        tiles |= TileFlags::from(suit_mask) << (i * 9);
     }
+
     (forward.number, tiles)
 }
 
