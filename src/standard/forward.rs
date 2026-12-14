@@ -4,8 +4,8 @@
 
 use super::hash::{hash_19m, hash_shupai, hash_zipai};
 use super::merge_table::{
-    BACKWARD_FOUR, BACKWARD_THREE, BACKWARD_ZS, BACKWARD_ZSP, DIRECT_FOUR, DIRECT_THREE, MERGE_ZS,
-    MERGE_ZSP, SHUPAI_WIDTH, WANZI_19_WIDTH,
+    BACKWARD_FOUR, BACKWARD_THREE, BACKWARD_ZS, BACKWARD_ZSP, MERGE_ZS, MERGE_ZSP,
+    REPLACEMENT_NUMBERS_FOUR, REPLACEMENT_NUMBERS_THREE, SHUPAI_WIDTH, WANZI_19_WIDTH,
 };
 use super::shupai_map::SHUPAI_PATTERN_MAP;
 use super::wanzi_19_map::WANZI_19_PATTERN_MAP;
@@ -47,11 +47,11 @@ impl Forward {
         let (hm, final_row, number) = if R::IS_THREE_PLAYER {
             let hm = hash_19m(&counts[..9]);
             let row = zsp * WANZI_19_WIDTH + usize::from(WANZI_19_PATTERN_MAP[hm]);
-            (hm, row, DIRECT_THREE[row][melds])
+            (hm, row, REPLACEMENT_NUMBERS_THREE[row][melds])
         } else {
             let hm = hash_shupai(&counts[..9]);
             let row = zsp * SHUPAI_WIDTH + usize::from(SHUPAI_PATTERN_MAP[hm]);
-            (hm, row, DIRECT_FOUR[row][melds])
+            (hm, row, REPLACEMENT_NUMBERS_FOUR[row][melds])
         };
         Self {
             hashes: [hm, hp, hs, hz],

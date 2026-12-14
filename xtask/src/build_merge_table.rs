@@ -61,16 +61,21 @@ fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
 
 fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<()> {
     // A complete hand always has a pair. Keep only states 5 through 9.
-    let mut direct = Vec::<[u8; 5]>::new();
+    let mut replacement_numbers = Vec::<[u8; 5]>::new();
     let mut backward = Vec::with_capacity(5 * a.len() * b.len());
     for x in a {
         for y in b {
             let (numbers, states) = combine(x, y);
-            direct.push(numbers[5..].try_into().unwrap());
+            replacement_numbers.push(numbers[5..].try_into().unwrap());
             backward.extend_from_slice(&states[5..]);
         }
     }
-    dump(w, &format!("DIRECT_{name}"), "[u8; 5]", &direct)?;
+    dump(
+        w,
+        &format!("REPLACEMENT_NUMBERS_{name}"),
+        "[u8; 5]",
+        &replacement_numbers,
+    )?;
     dump(w, &format!("BACKWARD_{name}"), "u32", &backward)
 }
 
@@ -188,7 +193,17 @@ mod tests {
         let after_pin = merged(&after_sou, &suited);
         check_table(&honors, &suited, &after_sou, &MERGE_ZS, &BACKWARD_ZS);
         check_table(&after_sou, &suited, &after_pin, &MERGE_ZSP, &BACKWARD_ZSP);
-        check_final_table(&after_pin, &suited, &DIRECT_FOUR, &BACKWARD_FOUR);
-        check_final_table(&after_pin, &terminals, &DIRECT_THREE, &BACKWARD_THREE);
+        check_final_table(
+            &after_pin,
+            &suited,
+            &REPLACEMENT_NUMBERS_FOUR,
+            &BACKWARD_FOUR,
+        );
+        check_final_table(
+            &after_pin,
+            &terminals,
+            &REPLACEMENT_NUMBERS_THREE,
+            &BACKWARD_THREE,
+        );
     }
 }

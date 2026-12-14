@@ -147,13 +147,13 @@ The generated tables are embedded in the published Rust sources. Users do not
 need to run a generator or download data when building this crate.
 
 ```sh
-xiangting$ scripts/build_table.sh && scripts/build_map.sh
+bash scripts/build_table.sh && bash scripts/build_map.sh && bash scripts/build_merge_table.sh
 ```
 
 To regenerate only the composition LUT from the existing suit dictionaries:
 
 ```sh
-cargo run --release -p xtask -- build-merge-table src/standard/merge_table.rs
+bash scripts/build_merge_table.sh
 ```
 
 See [the algorithm notes](docs/algorithm.md) for the forward/backward design,

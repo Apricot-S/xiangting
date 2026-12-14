@@ -18,7 +18,7 @@ use xiangting::standard::zipai_table::ZIPAI_SIZE;
 use self::replacement_number::{
     get_19m_replacement_number, get_shupai_replacement_number, get_zipai_replacement_number,
 };
-use crate::pattern::{Costs, dictionary_path, dump, id, patterns};
+use crate::pattern::{Costs, dictionary_path, dump_with_len, id, patterns};
 
 const MAX_REPLACEMENT_NUMBER: u8 = 14;
 
@@ -217,7 +217,13 @@ fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
         .iter()
         .map(|entry| id(&dictionary, &entry.costs))
         .collect();
-    dump(&mut w, &format!("{name}_PATTERN_MAP"), "u8", &ids)?;
+    dump_with_len(
+        &mut w,
+        &format!("{name}_PATTERN_MAP"),
+        "u8",
+        format_args!("{name}_SIZE"),
+        &ids,
+    )?;
 
     writeln!(w, "#[rustfmt::skip]")?;
 

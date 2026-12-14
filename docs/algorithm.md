@@ -140,11 +140,12 @@ measured as comparative benchmarks.
 
 ## Generation and distribution
 
-`scripts/build_map.sh` generates local distances/masks and then the composition
-LUT. To regenerate just the composition LUT from the suit dictionaries in `xtask/data`:
+`scripts/build_map.sh` writes suit ID maps and tile masks to `src/standard`
+and dictionaries to `xtask/data`. After changing the dictionaries, regenerate
+`src/standard/merge_table.rs` separately with the following command.
 
 ```sh
-cargo run --release -p xtask -- build-merge-table src/standard/merge_table.rs
+bash scripts/build_merge_table.sh
 ```
 
 The generated Rust sources are included in the crate. CI checks that composition

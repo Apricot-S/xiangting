@@ -26,8 +26,18 @@ pub(super) fn dump<T: Debug>(
     ty: &str,
     values: &[T],
 ) -> io::Result<()> {
+    dump_with_len(w, name, ty, values.len(), values)
+}
+
+pub(super) fn dump_with_len<T: Debug>(
+    w: &mut impl Write,
+    name: &str,
+    ty: &str,
+    len: impl std::fmt::Display,
+    values: &[T],
+) -> io::Result<()> {
     writeln!(w, "#[rustfmt::skip]")?;
-    write!(w, "pub(super) static {name}: [{ty}; {}] = [", values.len())?;
+    write!(w, "pub(super) static {name}: [{ty}; {len}] = [")?;
     let mut item = String::new();
     for value in values {
         use std::fmt::Write as _;
