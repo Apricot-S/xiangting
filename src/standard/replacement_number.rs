@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use super::forward::Forward;
+use super::merge::MergeContext;
 use crate::bingpai::{Bingpai, PlayerRule};
 
 pub(in super::super) fn calculate_replacement_number<R: PlayerRule>(bingpai: &Bingpai<R>) -> u8 {
-    Forward::new(bingpai).number
+    MergeContext::new(bingpai).number
 }
 
 #[cfg(test)]

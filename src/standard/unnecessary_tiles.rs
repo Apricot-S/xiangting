@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use super::forward::{Forward, union_masks};
+use super::merge::{MergeContext, union_masks};
 use super::shupai_map::SHUPAI_UNNECESSARY_TILES_MAP;
 use super::unpack::unpack_unnecessary_tiles;
 use super::wanzi_19_map::WANZI_19_UNNECESSARY_TILES_MAP;
@@ -13,10 +13,10 @@ use crate::tile::TileFlags;
 pub(in super::super) fn calculate_unnecessary_tiles<R: PlayerRule>(
     bingpai: &Bingpai<R>,
 ) -> (u8, TileFlags) {
-    let forward = Forward::new(bingpai);
-    let needed = forward.needed::<R>();
+    let context = MergeContext::new(bingpai);
+    let needed = context.needed_states::<R>();
 
-    let [m, p, s, z] = forward.hashes;
+    let [m, p, s, z] = context.hashes;
     let man = if R::IS_THREE_PLAYER {
         &WANZI_19_UNNECESSARY_TILES_MAP[m]
     } else {
@@ -36,7 +36,7 @@ pub(in super::super) fn calculate_unnecessary_tiles<R: PlayerRule>(
         tiles |= TileFlags::from(suit_mask) << (i * 9);
     }
 
-    (forward.number, tiles)
+    (context.number, tiles)
 }
 
 #[cfg(test)]

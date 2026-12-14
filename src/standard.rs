@@ -5,9 +5,9 @@
 #[cfg(not(feature = "build-map"))]
 mod core;
 #[cfg(not(feature = "build-map"))]
-mod forward;
-#[cfg(not(feature = "build-map"))]
 mod hash;
+#[cfg(not(feature = "build-map"))]
+mod merge;
 #[cfg(not(feature = "build-map"))]
 mod merge_table;
 #[cfg(not(feature = "build-map"))]

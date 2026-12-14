@@ -35,7 +35,7 @@ fn backward(table: &[u32], row: usize, mut needed: StateSet) -> (StateSet, State
     split(states)
 }
 
-pub(super) struct Forward {
+pub(super) struct MergeContext {
     pub(super) hashes: [usize; 4], // man, pin, sou, honors
     pub(super) number: u8,
     sou_row: usize,
@@ -44,7 +44,7 @@ pub(super) struct Forward {
     melds: usize,
 }
 
-impl Forward {
+impl MergeContext {
     #[inline]
     pub(super) fn new<R: PlayerRule>(hand: &Bingpai<R>) -> Self {
         let counts = hand.tile_counts();
@@ -84,7 +84,7 @@ impl Forward {
     }
 
     /// Each backward table uses the same row as its forward lookup.
-    pub(super) fn needed<R: PlayerRule>(&self) -> [StateSet; 4] {
+    pub(super) fn needed_states<R: PlayerRule>(&self) -> [StateSet; 4] {
         let states = if R::IS_THREE_PLAYER {
             BACKWARD_THREE[self.final_row * 5 + self.melds]
         } else {
