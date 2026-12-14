@@ -33,16 +33,20 @@ impl Forward {
     #[inline]
     pub(super) fn new<R: PlayerRule>(hand: &Bingpai<R>) -> Self {
         let counts = hand.tile_counts();
+
         let hz = hash_zipai(&counts[27..]);
         let iz = usize::from(ZIPAI_PATTERN_MAP[hz]);
+
         let hs = hash_shupai(&counts[18..27]);
         let is = usize::from(SHUPAI_PATTERN_MAP[hs]);
         let sou_row = iz * SHUPAI_WIDTH + is;
         let zs = usize::from(MERGE_ZS[sou_row]);
+
         let hp = hash_shupai(&counts[9..18]);
         let ip = usize::from(SHUPAI_PATTERN_MAP[hp]);
         let pin_row = zs * SHUPAI_WIDTH + ip;
         let zsp = usize::from(MERGE_ZSP[pin_row]);
+
         let melds = usize::from(hand.num_required_bingpai_mianzi());
         let (hm, final_row, number) = if R::IS_THREE_PLAYER {
             let hm = hash_19m(&counts[..9]);
@@ -53,6 +57,7 @@ impl Forward {
             let row = zsp * SHUPAI_WIDTH + usize::from(SHUPAI_PATTERN_MAP[hm]);
             (hm, row, REPLACEMENT_NUMBERS_FOUR[row][melds])
         };
+
         Self {
             hashes: [hm, hp, hs, hz],
             number,
