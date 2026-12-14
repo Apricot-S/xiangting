@@ -18,7 +18,8 @@ use xiangting::standard::zipai_table::ZIPAI_SIZE;
 use self::replacement_number::{
     get_19m_replacement_number, get_shupai_replacement_number, get_zipai_replacement_number,
 };
-use crate::pattern::{Costs, dictionary_path, dump_with_len, id, patterns};
+use crate::output::dump;
+use crate::pattern::{Costs, Patterns, dictionary_path};
 
 const MAX_REPLACEMENT_NUMBER: u8 = 14;
 
@@ -211,17 +212,17 @@ fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
         2 => "WANZI_19",
         _ => unreachable!(),
     };
-    let dictionary = patterns(map.iter().map(|entry| entry.costs));
-    save_dictionary(name, &dictionary)?;
+    let dictionary = Patterns::new(map.iter().map(|entry| entry.costs));
+    save_dictionary(name, dictionary.as_slice())?;
     let ids: Vec<_> = map
         .iter()
-        .map(|entry| id(&dictionary, &entry.costs))
+        .map(|entry| dictionary.id(&entry.costs))
         .collect();
-    dump_with_len(
+    dump(
         &mut w,
         &format!("{name}_PATTERN_MAP"),
         "u8",
-        format_args!("{name}_SIZE"),
+        Some(&format!("{name}_SIZE")),
         &ids,
     )?;
 

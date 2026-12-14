@@ -8,7 +8,8 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
-use crate::pattern::{Costs, dictionary_path, dump, id, patterns};
+use crate::output::dump;
+use crate::pattern::{Costs, Patterns, dictionary_path};
 
 // Bits 0..10 and 16..26 represent optimal left and right states respectively.
 fn combine(a: &Costs, b: &Costs) -> (Costs, [u32; 10]) {
@@ -47,15 +48,21 @@ fn read_dictionary(name: &str) -> io::Result<Vec<Costs>> {
     Ok(dictionary)
 }
 
-fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<Vec<Costs>> {
+fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<Patterns> {
     let (combined, backward): (Vec<_>, Vec<_>) = a
         .iter()
         .flat_map(|x| b.iter().map(move |y| combine(x, y)))
         .unzip();
-    let dictionary = patterns(combined.iter().copied());
-    let ids: Vec<_> = combined.iter().map(|c| id(&dictionary, c)).collect();
-    dump(w, &format!("MERGE_{name}"), "u8", &ids)?;
-    dump(w, &format!("BACKWARD_{name}"), "u32", &backward.concat())?;
+    let dictionary = Patterns::new(combined.iter().copied());
+    let ids: Vec<_> = combined.iter().map(|c| dictionary.id(c)).collect();
+    dump(w, &format!("MERGE_{name}"), "u8", None, &ids)?;
+    dump(
+        w,
+        &format!("BACKWARD_{name}"),
+        "u32",
+        None,
+        &backward.concat(),
+    )?;
     Ok(dictionary)
 }
 
@@ -74,9 +81,10 @@ fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
         w,
         &format!("REPLACEMENT_NUMBERS_{name}"),
         "[u8; 5]",
+        None,
         &replacement_numbers,
     )?;
-    dump(w, &format!("BACKWARD_{name}"), "u32", &backward)
+    dump(w, &format!("BACKWARD_{name}"), "u32", None, &backward)
 }
 
 #[allow(clippy::similar_names)] // zs and zsp name successive composition stages.
@@ -92,9 +100,9 @@ fn build(path: &Path) -> io::Result<()> {
     writeln!(w, "pub(super) const SHUPAI_WIDTH: usize = {};", s.len())?;
     writeln!(w, "pub(super) const WANZI_19_WIDTH: usize = {};\n", m.len())?;
     let zs = merge_table(&mut w, "ZS", &z, &s)?;
-    let zsp = merge_table(&mut w, "ZSP", &zs, &s)?;
-    final_table(&mut w, "FOUR", &zsp, &s)?;
-    final_table(&mut w, "THREE", &zsp, &m)?;
+    let zsp = merge_table(&mut w, "ZSP", zs.as_slice(), &s)?;
+    final_table(&mut w, "FOUR", zsp.as_slice(), &s)?;
+    final_table(&mut w, "THREE", zsp.as_slice(), &m)?;
     // rustfmt removes a trailing empty line even on skipped array literals.
     assert!(w.ends_with(b"\n\n"));
     w.pop();
@@ -115,7 +123,7 @@ mod generated;
 #[cfg(test)]
 mod tests {
     use super::generated::*;
-    use super::{Costs, combine, patterns, read_dictionary};
+    use super::{Costs, Patterns, combine, read_dictionary};
 
     // Enumerate all child pairs independently of the generator's split loops.
     fn check_costs(a: &Costs, b: &Costs, costs: &Costs, row: &[u32]) {
@@ -174,8 +182,8 @@ mod tests {
         }
     }
 
-    fn merged(left: &[Costs], right: &[Costs]) -> Vec<Costs> {
-        patterns(
+    fn merged(left: &[Costs], right: &[Costs]) -> Patterns {
+        Patterns::new(
             left.iter()
                 .flat_map(|a| right.iter().map(move |b| combine(a, b).0)),
         )
@@ -190,17 +198,29 @@ mod tests {
         assert_eq!(WANZI_19_WIDTH, terminals.len());
 
         let after_sou = merged(&honors, &suited);
-        let after_pin = merged(&after_sou, &suited);
-        check_table(&honors, &suited, &after_sou, &MERGE_ZS, &BACKWARD_ZS);
-        check_table(&after_sou, &suited, &after_pin, &MERGE_ZSP, &BACKWARD_ZSP);
+        let after_pin = merged(after_sou.as_slice(), &suited);
+        check_table(
+            &honors,
+            &suited,
+            after_sou.as_slice(),
+            &MERGE_ZS,
+            &BACKWARD_ZS,
+        );
+        check_table(
+            after_sou.as_slice(),
+            &suited,
+            after_pin.as_slice(),
+            &MERGE_ZSP,
+            &BACKWARD_ZSP,
+        );
         check_final_table(
-            &after_pin,
+            after_pin.as_slice(),
             &suited,
             &REPLACEMENT_NUMBERS_FOUR,
             &BACKWARD_FOUR,
         );
         check_final_table(
-            &after_pin,
+            after_pin.as_slice(),
             &terminals,
             &REPLACEMENT_NUMBERS_THREE,
             &BACKWARD_THREE,

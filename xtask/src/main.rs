@@ -4,6 +4,7 @@
 
 mod build_merge_table;
 mod build_table;
+mod output;
 mod pattern;
 
 #[cfg(feature = "build-map")]
