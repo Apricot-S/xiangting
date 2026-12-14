@@ -20,6 +20,7 @@ Documentation:
 - [【図解】向聴数計算アルゴリズム - 麻雀アルゴリズム](https://tomohxx.github.io/mahjong-algorithm-book/illustration/)
 - [Theoretical Background of Nyanten (Efficient Computation of Shanten/Deficiency Numbers) #麻雀 - Qiita](https://qiita.com/Cryolite/items/75d504c7489426806b87)
 - [A Fast and Space-Efficient Algorithm for Calculating Deficient Numbers (a.k.a. Shanten Numbers).pdf](https://www.slideshare.net/slideshow/a-fast-and-space-efficient-algorithm-for-calculating-deficient-numbers-a-k-a-shanten-numbers-pdf/269706674)
+- [2025年11月時点における世界最高速の向聴数計算アルゴリズムを開発・実装してしまった件について #麻雀 - Qiita](https://qiita.com/Cryolite/items/2650ce76ffac925d7876)
 
 ## Language Bindings
 
