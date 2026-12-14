@@ -2,26 +2,15 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-//! Deterministic pattern interning and honor -> sou -> pin -> man composition.
-//! Reads suit dictionaries or migrates older generated maps.
+//! Compose suit dictionaries in honor -> sou -> pin -> man order.
 
-use std::collections::BTreeSet;
-use std::fmt::Debug;
 use std::fs;
 use std::io::{self, Write};
 use std::path::Path;
 
-/// Partial replacement numbers
-type Costs = [u8; 10];
-
-fn unpack(v: u32) -> Costs {
-    let shifts = [0, 0, 2, 5, 9, 13, 15, 18, 22, 26];
-    let masks = [0, 3, 7, 15, 15, 3, 7, 15, 15, 15];
-    core::array::from_fn(|i| u8::try_from((v >> shifts[i]) & masks[i]).unwrap())
-}
+use crate::pattern::{Costs, dictionary_path, dump, id, patterns};
 
 // Bits 0..10 and 16..26 represent optimal left and right states respectively.
-
 fn combine(a: &Costs, b: &Costs) -> (Costs, [u32; 10]) {
     let mut numbers = [u8::MAX; 10];
     let mut backward = [0; 10];
@@ -44,50 +33,6 @@ fn combine(a: &Costs, b: &Costs) -> (Costs, [u32; 10]) {
     (numbers, backward)
 }
 
-fn patterns(values: impl Iterator<Item = Costs>) -> Vec<Costs> {
-    let result: Vec<_> = values.collect::<BTreeSet<_>>().into_iter().collect();
-    assert!(result.len() <= 256, "pattern IDs must fit in u8");
-    result
-}
-
-fn id(values: &[Costs], value: &Costs) -> u8 {
-    u8::try_from(values.binary_search(value).unwrap()).unwrap()
-}
-
-fn dump<T: Debug>(w: &mut impl Write, name: &str, ty: &str, values: &[T]) -> io::Result<()> {
-    writeln!(w, "#[rustfmt::skip]")?;
-    write!(w, "pub(super) static {name}: [{ty}; {}] = [", values.len())?;
-    let mut item = String::new();
-    for value in values {
-        use std::fmt::Write as _;
-        item.clear();
-        write!(item, "{value:?},").unwrap();
-        item.retain(|c| c != ' ');
-        w.write_all(item.as_bytes())?;
-    }
-    writeln!(w, "];\n")
-}
-
-fn dictionary_path(name: &str) -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("data")
-        .join(format!("{}.csv", name.to_ascii_lowercase()))
-}
-
-fn save_dictionary(name: &str, dictionary: &[Costs]) -> io::Result<()> {
-    let path = dictionary_path(name);
-    fs::create_dir_all(path.parent().unwrap())?;
-    let mut w = Vec::new();
-    for row in dictionary {
-        write!(w, "{}", row[0])?;
-        for value in &row[1..] {
-            write!(w, ",{value}")?;
-        }
-        writeln!(w)?;
-    }
-    fs::write(path, w)
-}
-
 fn read_dictionary(name: &str) -> io::Result<Vec<Costs>> {
     let source = fs::read_to_string(dictionary_path(name))?;
     let mut dictionary = Vec::new();
@@ -100,80 +45,6 @@ fn read_dictionary(name: &str) -> io::Result<Vec<Costs>> {
     }
     assert!(!dictionary.is_empty() && dictionary.len() <= 256);
     Ok(dictionary)
-}
-
-pub(super) fn write_number_map(
-    w: &mut impl Write,
-    name: &str,
-    packed: impl Iterator<Item = u32>,
-) -> io::Result<()> {
-    let costs: Vec<_> = packed.map(unpack).collect();
-    let dictionary = patterns(costs.iter().copied());
-    save_dictionary(name, &dictionary)?;
-    let ids: Vec<_> = costs.iter().map(|c| id(&dictionary, c)).collect();
-    dump(w, &format!("{name}_PATTERN_MAP"), "u8", &ids)
-}
-
-fn numbers(source: &str, name: &str) -> Vec<u32> {
-    let start = source.find(&format!("static {name}:")).unwrap();
-    let body = source[start..]
-        .split_once("= [")
-        .unwrap()
-        .1
-        .split_once("];")
-        .unwrap()
-        .0;
-    body.split(|c: char| !c.is_ascii_digit())
-        .filter(|s| !s.is_empty())
-        .map(|s| s.parse().unwrap())
-        .collect()
-}
-
-fn read_map(path: &Path, name: &str) -> io::Result<Vec<Costs>> {
-    let source = fs::read_to_string(path)?;
-    if source.contains(&format!("static {name}_REPLACEMENT_NUMBER_MAP:")) {
-        let packed = numbers(&source, &format!("{name}_REPLACEMENT_NUMBER_MAP"));
-        let dictionary = patterns(packed.iter().copied().map(unpack));
-        let start = source[..source
-            .find(&format!("static {name}_REPLACEMENT_NUMBER_MAP:"))
-            .unwrap()]
-            .rfind("#[rustfmt::skip]")
-            .unwrap();
-        let end = start + source[start..].find("];").unwrap() + 2;
-        let mut generated = Vec::new();
-        write_number_map(&mut generated, name, packed.into_iter())?;
-        let rewritten = format!(
-            "{}{}{}",
-            &source[..start],
-            String::from_utf8(generated).unwrap(),
-            source[end..].trim_start_matches('\n')
-        )
-        .replace(
-            "NecessaryTilesMapValue, ReplacementNumberMapValue, UnnecessaryTilesMapValue",
-            "NecessaryTilesMapValue, UnnecessaryTilesMapValue",
-        );
-        fs::write(path, rewritten)?;
-        Ok(dictionary)
-    } else if source.contains(&format!("static {name}_PATTERNS:")) {
-        let values = numbers(&source, &format!("{name}_PATTERNS"));
-        let dictionary: Vec<Costs> = values
-            .chunks(10)
-            .map(|row| {
-                let row: &[u32; 10] = row.try_into().expect("incomplete dictionary row");
-                row.map(|v| u8::try_from(v).unwrap())
-            })
-            .collect();
-        assert!((1..=256).contains(&dictionary.len()));
-        save_dictionary(name, &dictionary)?;
-        Ok(dictionary)
-    } else if source.contains(&format!("static {name}_PATTERN_MAP:")) {
-        read_dictionary(name)
-    } else {
-        Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            format!("missing {name} map in {}", path.display()),
-        ))
-    }
 }
 
 fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<Vec<Costs>> {
@@ -204,24 +75,14 @@ fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
 }
 
 #[allow(clippy::similar_names)] // zs and zsp name successive composition stages.
-fn build(args: &[String]) -> io::Result<()> {
-    let (s, z, m) = if args.len() == 1 {
-        (
-            read_dictionary("SHUPAI")?,
-            read_dictionary("ZIPAI")?,
-            read_dictionary("WANZI_19")?,
-        )
-    } else {
-        (
-            read_map(Path::new(&args[0]), "SHUPAI")?,
-            read_map(Path::new(&args[1]), "ZIPAI")?,
-            read_map(Path::new(&args[2]), "WANZI_19")?,
-        )
-    };
+fn build(path: &Path) -> io::Result<()> {
+    let s = read_dictionary("SHUPAI")?;
+    let z = read_dictionary("ZIPAI")?;
+    let m = read_dictionary("WANZI_19")?;
     let mut w = Vec::new();
     writeln!(
         w,
-        "// SPDX-FileCopyrightText: 2026 Apricot S.\n// SPDX-License-Identifier: MIT\n// Generated by xtask build-lut; do not edit.\n"
+        "// SPDX-FileCopyrightText: 2026 Apricot S.\n// SPDX-License-Identifier: MIT\n// This file is part of https://github.com/Apricot-S/xiangting\n"
     )?;
     writeln!(w, "pub(super) const SHUPAI_WIDTH: usize = {};", s.len())?;
     writeln!(w, "pub(super) const WANZI_19_WIDTH: usize = {};\n", m.len())?;
@@ -232,15 +93,14 @@ fn build(args: &[String]) -> io::Result<()> {
     // rustfmt removes a trailing empty line even on skipped array literals.
     assert!(w.ends_with(b"\n\n"));
     w.pop();
-    fs::write(args.last().unwrap(), w)
+    fs::write(path, w)
 }
 
 pub(super) fn run(args: &[String]) {
-    assert!(
-        matches!(args.len(), 1 | 4),
-        "build-lut [<SHUPAI MAP> <ZIPAI MAP> <WANZI 19 MAP>] <MERGE TABLE>"
-    );
-    build(args).unwrap();
+    let [path] = args else {
+        panic!("build-merge-table <MERGE TABLE>");
+    };
+    build(Path::new(path)).unwrap();
 }
 
 #[cfg(test)]

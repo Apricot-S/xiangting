@@ -144,7 +144,7 @@ measured as comparative benchmarks.
 LUT. To regenerate just the composition LUT from the suit dictionaries in `xtask/data`:
 
 ```sh
-cargo run --release -p xtask -- build-lut src/standard/merge_table.rs
+cargo run --release -p xtask -- build-merge-table src/standard/merge_table.rs
 ```
 
 The generated Rust sources are included in the crate. CI checks that composition

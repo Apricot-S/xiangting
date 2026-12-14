@@ -4,14 +4,12 @@
 
 mod replacement_number;
 
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use std::process;
 
-use xiangting::standard::core::{
-    NecessaryTilesMapValue, ReplacementNumberMapValue, UnnecessaryTilesMapValue,
-};
+use xiangting::standard::core::{NecessaryTilesMapValue, UnnecessaryTilesMapValue};
 use xiangting::standard::hash::{hash_19m, hash_shupai, hash_zipai};
 use xiangting::standard::shupai_table::SHUPAI_SIZE;
 use xiangting::standard::wanzi_19_table::WANZI_19_SIZE;
@@ -20,19 +18,19 @@ use xiangting::standard::zipai_table::ZIPAI_SIZE;
 use self::replacement_number::{
     get_19m_replacement_number, get_shupai_replacement_number, get_zipai_replacement_number,
 };
+use crate::pattern::{Costs, dictionary_path, dump, id, patterns};
 
 const MAX_REPLACEMENT_NUMBER: u8 = 14;
 
 #[derive(Default)]
 struct MapValue {
-    replacement_number: ReplacementNumberMapValue,
+    costs: Costs,
     necessary_tiles: NecessaryTilesMapValue,
     unnecessary_tiles: UnnecessaryTilesMapValue,
 }
 
 type Map = Vec<MapValue>;
 
-#[allow(clippy::too_many_lines)]
 fn pack_values<const N: usize>(hand: &[u8; N]) -> MapValue {
     debug_assert!([9, 7, 2].contains(&N));
 
@@ -91,23 +89,9 @@ fn pack_values<const N: usize>(hand: &[u8; N]) -> MapValue {
                 }
                 _ => unreachable!(),
             };
-            let replacement_number = u32::from(replacement_number);
+            pack.costs[usize::from(num_pair * 5 + num_meld)] = replacement_number;
             let necessary_tiles = u32::from(necessary_tiles);
             let unnecessary_tiles = u32::from(unnecessary_tiles);
-
-            match (num_pair, num_meld) {
-                (0, 0) => (),
-                (0, 1) => pack.replacement_number |= replacement_number,
-                (0, 2) => pack.replacement_number |= replacement_number << 2,
-                (0, 3) => pack.replacement_number |= replacement_number << 5,
-                (0, 4) => pack.replacement_number |= replacement_number << 9,
-                (1, 0) => pack.replacement_number |= replacement_number << 13,
-                (1, 1) => pack.replacement_number |= replacement_number << 15,
-                (1, 2) => pack.replacement_number |= replacement_number << 18,
-                (1, 3) => pack.replacement_number |= replacement_number << 22,
-                (1, 4) => pack.replacement_number |= replacement_number << 26,
-                _ => unreachable!(),
-            }
 
             match (num_pair, num_meld) {
                 (0, 0) => (),
@@ -181,6 +165,20 @@ fn build_map<const N: usize>(hand: &mut [u8; N], i: usize, n: u8, map: &mut Map)
     }
 }
 
+fn save_dictionary(name: &str, dictionary: &[Costs]) -> io::Result<()> {
+    let path = dictionary_path(name);
+    fs::create_dir_all(path.parent().unwrap())?;
+    let mut w = Vec::new();
+    for row in dictionary {
+        write!(w, "{}", row[0])?;
+        for value in &row[1..] {
+            write!(w, ",{value}")?;
+        }
+        writeln!(w)?;
+    }
+    fs::write(path, w)
+}
+
 fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
     debug_assert!([9, 7, 2].contains(&N));
 
@@ -213,7 +211,13 @@ fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
         2 => "WANZI_19",
         _ => unreachable!(),
     };
-    crate::build_lut::write_number_map(&mut w, name, map.iter().map(|e| e.replacement_number))?;
+    let dictionary = patterns(map.iter().map(|entry| entry.costs));
+    save_dictionary(name, &dictionary)?;
+    let ids: Vec<_> = map
+        .iter()
+        .map(|entry| id(&dictionary, &entry.costs))
+        .collect();
+    dump(&mut w, &format!("{name}_PATTERN_MAP"), "u8", &ids)?;
 
     writeln!(w, "#[rustfmt::skip]")?;
 

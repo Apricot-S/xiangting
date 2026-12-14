@@ -12,20 +12,6 @@ pub type ShupaiTable = Table<9>;
 pub type ZipaiTable = Table<7>;
 pub type Wanzi19Table = Table<2>;
 
-// Value contains the following structure:
-//
-//  0- 1 Bits: Replacement number of 0 pair 1 melds
-//  2- 4 Bits: Replacement number of 0 pair 2 melds
-//  5- 8 Bits: Replacement number of 0 pair 3 melds
-//  9-12 Bits: Replacement number of 0 pair 4 melds
-// 13-14 Bits: Replacement number of 1 pair 0 melds
-// 15-17 Bits: Replacement number of 1 pair 1 melds
-// 18-21 Bits: Replacement number of 1 pair 2 melds
-// 22-25 Bits: Replacement number of 1 pair 3 melds
-// 26-29 Bits: Replacement number of 1 pair 4 melds
-#[cfg(feature = "build-map")]
-pub type ReplacementNumberMapValue = u32;
-
 // Each element contains the following structure:
 //
 // Index [0]:

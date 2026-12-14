@@ -79,7 +79,7 @@ jobs:
 
       - name: Verify composition LUT is reproducible
         run: |
-          cargo run -p xtask -- build-lut src/standard/merge_table.rs
+          cargo run -p xtask -- build-merge-table src/standard/merge_table.rs
           git diff --exit-code -- src/standard/merge_table.rs
 
       - name: Verify packaged build and distribution size
