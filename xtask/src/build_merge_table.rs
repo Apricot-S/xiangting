@@ -92,17 +92,26 @@ fn build(path: &Path) -> io::Result<()> {
     let s = read_dictionary("SHUPAI")?;
     let z = read_dictionary("ZIPAI")?;
     let m = read_dictionary("WANZI_19")?;
+
     let mut w = Vec::new();
+    writeln!(w, "// SPDX-FileCopyrightText: 2026 Apricot S.")?;
+    writeln!(w, "// SPDX-License-Identifier: MIT")?;
     writeln!(
         w,
-        "// SPDX-FileCopyrightText: 2026 Apricot S.\n// SPDX-License-Identifier: MIT\n// This file is part of https://github.com/Apricot-S/xiangting\n"
+        "// This file is part of https://github.com/Apricot-S/xiangting"
     )?;
+    writeln!(w)?;
+
     writeln!(w, "pub(super) const SHUPAI_WIDTH: usize = {};", s.len())?;
-    writeln!(w, "pub(super) const WANZI_19_WIDTH: usize = {};\n", m.len())?;
+    writeln!(w, "pub(super) const WANZI_19_WIDTH: usize = {};", m.len())?;
+    writeln!(w)?;
+
     let zs = merge_table(&mut w, "ZS", &z, &s)?;
     let zsp = merge_table(&mut w, "ZSP", zs.as_slice(), &s)?;
+
     final_table(&mut w, "FOUR", zsp.as_slice(), &s)?;
     final_table(&mut w, "THREE", zsp.as_slice(), &m)?;
+
     // rustfmt removes a trailing empty line even on skipped array literals.
     assert!(w.ends_with(b"\n\n"));
     w.pop();
