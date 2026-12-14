@@ -20,6 +20,16 @@ fn split(states: u32) -> (u16, u16) {
     )
 }
 
+// Union the optimal child states for every requested parent state.
+fn backward(table: &[u32], row: usize, mut needed: u16) -> (u16, u16) {
+    let mut states = 0;
+    while needed != 0 {
+        states |= table[row * 10 + needed.trailing_zeros() as usize];
+        needed &= needed - 1;
+    }
+    split(states)
+}
+
 pub(super) struct Forward {
     pub(super) hashes: [usize; 4], // man, pin, sou, honors
     pub(super) number: u8,
@@ -80,16 +90,6 @@ impl Forward {
         let (honors, sou) = backward(&BACKWARD_ZS, self.sou_row, zs);
         [man, pin, sou, honors]
     }
-}
-
-// Union the optimal child states for every requested parent state.
-fn backward(table: &[u32], row: usize, mut needed: u16) -> (u16, u16) {
-    let mut states = 0;
-    while needed != 0 {
-        states |= table[row * 10 + needed.trailing_zeros() as usize];
-        needed &= needed - 1;
-    }
-    split(states)
 }
 
 pub(super) fn union_masks(masks: &[u16; 10], mut needed: u16) -> u16 {
