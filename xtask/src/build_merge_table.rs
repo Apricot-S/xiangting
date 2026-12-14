@@ -5,7 +5,7 @@
 //! Compose suit dictionaries in honor -> sou -> pin -> man order.
 
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
 use crate::output::dump;
@@ -95,7 +95,7 @@ fn build(path: &Path) -> io::Result<()> {
     let z = read_dictionary("ZIPAI")?;
     let m = read_dictionary("WANZI_19")?;
 
-    let mut w = Vec::new();
+    let mut w = BufWriter::new(fs::File::create(path)?);
     writeln!(w, "// SPDX-FileCopyrightText: 2026 Apricot S.")?;
     writeln!(w, "// SPDX-License-Identifier: MIT")?;
     writeln!(
@@ -117,7 +117,7 @@ fn build(path: &Path) -> io::Result<()> {
     writeln!(w)?;
     final_table(&mut w, "THREE", zsp.as_slice(), &m)?;
 
-    fs::write(path, w)
+    w.flush()
 }
 
 pub(super) fn run(args: &[String]) {
