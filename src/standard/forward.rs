@@ -12,8 +12,11 @@ use super::wanzi_19_map::WANZI_19_PATTERN_MAP;
 use super::zipai_map::ZIPAI_PATTERN_MAP;
 use crate::bingpai::{Bingpai, PlayerRule};
 
+/// Bit `melds + 5 * pair` represents one meld/pair count combination.
+type StateSet = u16;
+
 // Low and high halves hold the left and right child state sets.
-fn split(states: u32) -> (u16, u16) {
+fn split(states: u32) -> (StateSet, StateSet) {
     (
         u16::try_from(states & 0xffff).unwrap(),
         u16::try_from(states >> 16).unwrap(),
@@ -21,7 +24,7 @@ fn split(states: u32) -> (u16, u16) {
 }
 
 // Union the optimal child states for every requested parent state.
-fn backward(table: &[u32], row: usize, mut needed: u16) -> (u16, u16) {
+fn backward(table: &[u32], row: usize, mut needed: StateSet) -> (StateSet, StateSet) {
     let mut states = 0;
     while needed != 0 {
         states |= table[row * 10 + needed.trailing_zeros() as usize];
@@ -79,7 +82,7 @@ impl Forward {
     }
 
     /// Each backward table uses the same row as its forward lookup.
-    pub(super) fn needed<R: PlayerRule>(&self) -> [u16; 4] {
+    pub(super) fn needed<R: PlayerRule>(&self) -> [StateSet; 4] {
         let states = if R::IS_THREE_PLAYER {
             BACKWARD_THREE[self.final_row * 5 + self.melds]
         } else {
@@ -92,7 +95,7 @@ impl Forward {
     }
 }
 
-pub(super) fn union_masks(masks: &[u16; 10], mut needed: u16) -> u16 {
+pub(super) fn union_masks(masks: &[u16; 10], mut needed: StateSet) -> u16 {
     let mut result = 0;
     while needed != 0 {
         result |= masks[needed.trailing_zeros() as usize];
