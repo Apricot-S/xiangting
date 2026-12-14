@@ -23,5 +23,5 @@ pub(super) fn dump<T: Debug>(
         item.retain(|c| c != ' ');
         w.write_all(item.as_bytes())?;
     }
-    writeln!(w, "];\n")
+    writeln!(w, "];")
 }

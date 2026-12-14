@@ -225,6 +225,7 @@ fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
         Some(&format!("{name}_SIZE")),
         &ids,
     )?;
+    writeln!(w)?;
 
     writeln!(w, "#[rustfmt::skip]")?;
 

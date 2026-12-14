@@ -56,6 +56,7 @@ fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
     let dictionary = Patterns::new(combined.iter().copied());
     let ids: Vec<_> = combined.iter().map(|c| dictionary.id(c)).collect();
     dump(w, &format!("MERGE_{name}"), "u8", None, &ids)?;
+    writeln!(w)?;
     dump(
         w,
         &format!("BACKWARD_{name}"),
@@ -84,6 +85,7 @@ fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
         None,
         &replacement_numbers,
     )?;
+    writeln!(w)?;
     dump(w, &format!("BACKWARD_{name}"), "u32", None, &backward)
 }
 
@@ -107,14 +109,14 @@ fn build(path: &Path) -> io::Result<()> {
     writeln!(w)?;
 
     let zs = merge_table(&mut w, "ZS", &z, &s)?;
+    writeln!(w)?;
     let zsp = merge_table(&mut w, "ZSP", zs.as_slice(), &s)?;
+    writeln!(w)?;
 
     final_table(&mut w, "FOUR", zsp.as_slice(), &s)?;
+    writeln!(w)?;
     final_table(&mut w, "THREE", zsp.as_slice(), &m)?;
 
-    // rustfmt removes a trailing empty line even on skipped array literals.
-    assert!(w.ends_with(b"\n\n"));
-    w.pop();
     fs::write(path, w)
 }
 
