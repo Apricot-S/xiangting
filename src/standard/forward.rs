@@ -12,7 +12,9 @@ use super::wanzi_19_map::WANZI_19_PATTERN_MAP;
 use super::zipai_map::ZIPAI_PATTERN_MAP;
 use crate::bingpai::{Bingpai, PlayerRule};
 
-/// Bit `melds + 5 * pair` represents one meld/pair count combination.
+/// Bit `melds + 5 * pair` represents one state, counting from bit 0 (least significant).
+/// For example, if only (1 meld, 0 pairs) and (0 melds, 1 pair) are optimal,
+/// bits 1 and 5 are set: `(1 << 1) | (1 << 5) == 0b00001_00010`.
 type StateSet = u16;
 
 // Low and high halves hold the left and right child state sets.
