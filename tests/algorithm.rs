@@ -7,11 +7,35 @@
 use rand::SeedableRng;
 use rand::seq::SliceRandom;
 use rand_pcg::Pcg64Mcg;
-use shanten_dp::{Mode, calc_shanten, calc_shanten2, make_tile_limits};
+use shanten_dp::{Data, Mode, calc_shanten, calc_shanten2, make_tile_limits};
 use xiangting::{
     PlayerCount, calculate_necessary_tiles, calculate_replacement_number,
     calculate_unnecessary_tiles,
 };
+
+fn calc_shanten2_with_discards(mut hand: [u8; 34], limits: &[u8; 35], melds: usize) -> Data {
+    let mut result = calc_shanten2(&hand, limits, melds, Mode::all(), false, false)
+        .unwrap()
+        .unwrap();
+
+    // shanten-dp 0.3.2 omits simple tiles from thirteen orphans discards.
+    // Recompute the mask with the original target meld count.
+    result.discards = 0;
+    for tile in 0..hand.len() {
+        if hand[tile] == 0 {
+            continue;
+        }
+        hand[tile] -= 1;
+        let shanten = calc_shanten(&hand, limits, melds, Mode::all(), false, false)
+            .unwrap()
+            .unwrap();
+        hand[tile] += 1;
+        if shanten == result.shanten {
+            result.discards |= 1 << tile;
+        }
+    }
+    result
+}
 
 #[test]
 fn all_apis_match_independent_solver_for_both_rules_and_all_lengths() {
@@ -35,10 +59,7 @@ fn all_apis_match_independent_solver_for_both_rules_and_all_lengths() {
                     for &tile in &wall[..length] {
                         hand[tile] += 1;
                     }
-                    let expected =
-                        calc_shanten2(&hand, &limits, length / 3, Mode::all(), false, false)
-                            .unwrap()
-                            .unwrap();
+                    let expected = calc_shanten2_with_discards(hand, &limits, length / 3);
                     let number = u8::try_from(expected.shanten + 1).unwrap();
                     assert_eq!(
                         calculate_replacement_number(&hand, rule).unwrap(),
@@ -50,27 +71,9 @@ fn all_apis_match_independent_solver_for_both_rules_and_all_lengths() {
                         (number, expected.waits),
                         "{rule:?} {hand:?}"
                     );
-                    // Use scalar distances with a FIXED target meld count. The
-                    // external solver's orphans discard mask omits simple tiles.
-                    let mut discards = 0;
-                    for tile in 0..34 {
-                        if hand[tile] == 0 {
-                            continue;
-                        }
-                        hand[tile] -= 1;
-                        let distance =
-                            calc_shanten(&hand, &limits, length / 3, Mode::all(), false, false)
-                                .unwrap()
-                                .unwrap()
-                                + 1;
-                        hand[tile] += 1;
-                        if distance == i8::try_from(number).unwrap() {
-                            discards |= 1 << tile;
-                        }
-                    }
                     assert_eq!(
                         calculate_unnecessary_tiles(&hand, rule).unwrap(),
-                        (number, discards),
+                        (number, expected.discards),
                         "{rule:?} {hand:?}"
                     );
                 }
