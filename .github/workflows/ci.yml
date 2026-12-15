@@ -92,13 +92,13 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Generate tables
-        run: bash scripts/build_table.sh
+        run: bash scripts/build/table.sh
 
       - name: Generate maps
-        run: bash scripts/build_map.sh
+        run: bash scripts/build/map.sh
 
       - name: Generate composition LUT
-        run: bash scripts/build_merge_table.sh
+        run: bash scripts/build/merge_table.sh
 
       - name: Verify generated files are up to date
         run: git diff --exit-code -- src/standard/
