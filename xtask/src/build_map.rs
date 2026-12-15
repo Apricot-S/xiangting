@@ -269,7 +269,7 @@ pub fn run(args: &[String]) {
 
     if args.len() != 3 {
         eprintln!(
-            "Usage: cargo xtask build-map <PATH TO SHUPAI MAP> <PATH TO ZIPAI MAP> <PATH TO WANZI 19 MAP>"
+            "Usage: xtask build-map <PATH TO SHUPAI MAP> <PATH TO ZIPAI MAP> <PATH TO WANZI 19 MAP>"
         );
         process::exit(1);
     }

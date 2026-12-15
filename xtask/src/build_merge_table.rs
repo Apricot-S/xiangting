@@ -7,6 +7,7 @@
 use std::fs;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
+use std::process;
 
 use crate::output::write_array;
 use crate::pattern::{Costs, Patterns, dictionary_path};
@@ -122,7 +123,8 @@ fn build(path: &Path) -> io::Result<()> {
 
 pub(super) fn run(args: &[String]) {
     let [path] = args else {
-        panic!("build-merge-table <MERGE TABLE>");
+        eprintln!("Usage: xtask build-merge-table <PATH TO MERGE TABLE>");
+        process::exit(1);
     };
     build(Path::new(path)).unwrap();
 }

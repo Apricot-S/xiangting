@@ -116,7 +116,7 @@ fn dump_table<const N: usize>(table: &TableImpl<N>, table_path: &Path) -> io::Re
 pub fn run(args: &[String]) {
     if args.len() != 3 {
         eprintln!(
-            "Usage: cargo xtask build-table <PATH TO SHUPAI TABLE> <PATH TO ZIPAI TABLE> <PATH TO WANZI 19 TABLE>"
+            "Usage: xtask build-table <PATH TO SHUPAI TABLE> <PATH TO ZIPAI TABLE> <PATH TO WANZI 19 TABLE>"
         );
         process::exit(1);
     }
