@@ -190,7 +190,7 @@ fn dump_dictionary<const N: usize>(dictionary: &Patterns) -> io::Result<()> {
 }
 
 fn dump_map<const N: usize>(map: &Map, dictionary: &Patterns, map_path: &Path) -> io::Result<()> {
-    debug_assert!([9, 7, 2].contains(&N));
+    let name = map_name::<N>();
 
     let file = File::create(map_path)?;
     let mut w = BufWriter::new(file);
@@ -206,16 +206,13 @@ fn dump_map<const N: usize>(map: &Map, dictionary: &Patterns, map_path: &Path) -
         w,
         "use super::core::{{NecessaryTilesMapValue, UnnecessaryTilesMapValue}};"
     )?;
-
-    match N {
-        9 => writeln!(w, "use super::shupai_table::SHUPAI_SIZE;")?,
-        7 => writeln!(w, "use super::zipai_table::ZIPAI_SIZE;")?,
-        2 => writeln!(w, "use super::wanzi_19_table::WANZI_19_SIZE;")?,
-        _ => unreachable!(),
-    }
-
+    writeln!(
+        w,
+        "use super::{}_table::{name}_SIZE;",
+        name.to_ascii_lowercase()
+    )?;
     writeln!(w)?;
-    let name = map_name::<N>();
+
     let ids: Vec<_> = map
         .iter()
         .map(|entry| dictionary.id(&entry.costs))
@@ -230,22 +227,10 @@ fn dump_map<const N: usize>(map: &Map, dictionary: &Patterns, map_path: &Path) -
     writeln!(w)?;
 
     writeln!(w, "#[rustfmt::skip]")?;
-
-    match N {
-        9 => write!(
-            w,
-            "pub(super) static SHUPAI_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; SHUPAI_SIZE] = ["
-        )?,
-        7 => write!(
-            w,
-            "pub(super) static ZIPAI_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; ZIPAI_SIZE] = ["
-        )?,
-        2 => write!(
-            w,
-            "pub(super) static WANZI_19_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; WANZI_19_SIZE] = ["
-        )?,
-        _ => unreachable!(),
-    }
+    write!(
+        w,
+        "pub(super) static {name}_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; {name}_SIZE] = ["
+    )?;
 
     for entry in map {
         write!(w, "[")?;
@@ -256,25 +241,13 @@ fn dump_map<const N: usize>(map: &Map, dictionary: &Patterns, map_path: &Path) -
     }
 
     writeln!(w, "];")?;
-
     writeln!(w)?;
-    writeln!(w, "#[rustfmt::skip]")?;
 
-    match N {
-        9 => write!(
-            w,
-            "pub(super) static SHUPAI_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; SHUPAI_SIZE] = ["
-        )?,
-        7 => write!(
-            w,
-            "pub(super) static ZIPAI_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; ZIPAI_SIZE] = ["
-        )?,
-        2 => write!(
-            w,
-            "pub(super) static WANZI_19_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; WANZI_19_SIZE] = ["
-        )?,
-        _ => unreachable!(),
-    }
+    writeln!(w, "#[rustfmt::skip]")?;
+    write!(
+        w,
+        "pub(super) static {name}_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; {name}_SIZE] = ["
+    )?;
 
     for entry in map {
         write!(w, "[")?;
