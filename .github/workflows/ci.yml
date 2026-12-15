@@ -44,7 +44,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Clippy (default)
-        run: cargo clippy --workspace --all-targets
+        run: cargo lint
 
       - name: Clippy (build-map library)
         run: cargo clippy -p xiangting --lib --features build-map
