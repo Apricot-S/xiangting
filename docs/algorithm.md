@@ -149,9 +149,15 @@ bash scripts/build_merge_table.sh
 ```
 
 The generated Rust sources are included in the crate. CI checks that composition
-regeneration makes no changes, builds the packaged crate using `cargo package`,
-and checks its compressed size with `scripts/check_package_size.py`. The same
-package check runs before publishing. The budget is 9,000,000 bytes, leaving
+regeneration makes no changes. The Publish workflow builds the packaged crate
+and checks its compressed size before publishing. To run these checks locally:
+
+```sh
+cargo package --locked
+bash scripts/check_package_size.sh target/package/xiangting-*.crate
+```
+
+The budget is 9,000,000 bytes, leaving
 headroom below the documented crates.io 10 MB limit; array payload size is not
 the distribution-size metric.
 

@@ -26,7 +26,7 @@ jobs:
       - name: Verify packaged build and distribution size
         run: |
           cargo package --locked
-          python3 scripts/check_package_size.py target/package/xiangting-*.crate
+          bash scripts/check_package_size.sh target/package/xiangting-*.crate
 
       - name: Publish
         run: cargo publish

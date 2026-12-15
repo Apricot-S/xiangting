@@ -82,11 +82,6 @@ jobs:
           cargo run -p xtask -- build-merge-table src/standard/merge_table.rs
           git diff --exit-code -- src/standard/merge_table.rs
 
-      - name: Verify packaged build and distribution size
-        run: |
-          cargo package --locked
-          python3 scripts/check_package_size.py target/package/xiangting-*.crate
-
   msrv:
     name: MSRV
     runs-on: ubuntu-latest
