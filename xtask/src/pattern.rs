@@ -18,7 +18,8 @@ impl Patterns {
     }
 
     pub(super) fn id(&self, value: &Costs) -> u8 {
-        u8::try_from(self.0.binary_search(value).unwrap()).unwrap()
+        let index = self.0.binary_search(value).expect("unknown pattern");
+        u8::try_from(index).unwrap()
     }
 
     pub(super) fn as_slice(&self) -> &[Costs] {
@@ -39,7 +40,7 @@ mod tests {
     #[test]
     fn empty_input() {
         let patterns = Patterns::new(std::iter::empty());
-        assert!(patterns.as_slice().is_empty());
+        assert_eq!(patterns.as_slice().len(), 0);
     }
 
     #[test]
@@ -72,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    #[should_panic]
+    #[should_panic(expected = "unknown pattern")]
     fn id_panics_for_unknown_pattern() {
         let patterns = Patterns::new([[0; 10]].into_iter());
         patterns.id(&[1; 10]);
