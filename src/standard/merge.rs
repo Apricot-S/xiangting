@@ -119,4 +119,16 @@ mod tests {
         assert_eq!(backward(&row, 0, 1), (1, 2));
         assert_eq!(backward(&row, 0, 513), (513, 6));
     }
+
+    #[test]
+    fn union_of_selected_masks() {
+        let mut masks = [0; 10];
+        masks[0] = 0b0011;
+        masks[4] = 0b1000;
+        masks[9] = 0b0110;
+
+        assert_eq!(union_masks(&masks, 0), 0);
+        assert_eq!(union_masks(&masks, 1 << 9), 0b0110);
+        assert_eq!(union_masks(&masks, (1 << 0) | (1 << 9)), 0b0111);
+    }
 }
