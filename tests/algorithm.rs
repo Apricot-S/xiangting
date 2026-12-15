@@ -37,6 +37,21 @@ fn calc_shanten2_with_discards(mut hand: [u8; 34], limits: &[u8; 35], melds: usi
     result
 }
 
+fn make_wall(three: bool, flush: bool) -> Vec<usize> {
+    (0..34)
+        .filter(|&i| (!three || !(1..=7).contains(&i)) && (!flush || (9..18).contains(&i)))
+        .flat_map(|i| [i; 4])
+        .collect()
+}
+
+fn draw_hand(wall: &[usize], length: usize) -> [u8; 34] {
+    let mut hand = [0; 34];
+    for &tile in &wall[..length] {
+        hand[tile] += 1;
+    }
+    hand
+}
+
 #[test]
 fn all_apis_match_independent_solver_for_both_rules_and_all_lengths() {
     let mut rng = Pcg64Mcg::seed_from_u64(42);
@@ -48,17 +63,11 @@ fn all_apis_match_independent_solver_for_both_rules_and_all_lengths() {
         };
         let limits = make_tile_limits(three);
         for flush in [false, true] {
-            let mut wall: Vec<usize> = (0..34)
-                .filter(|&i| (!three || !(1..=7).contains(&i)) && (!flush || (9..18).contains(&i)))
-                .flat_map(|i| [i; 4])
-                .collect();
+            let mut wall = make_wall(three, flush);
             for length in [1, 2, 4, 5, 7, 8, 10, 11, 13, 14] {
                 for _ in 0..250 {
                     wall.shuffle(&mut rng);
-                    let mut hand = [0; 34];
-                    for &tile in &wall[..length] {
-                        hand[tile] += 1;
-                    }
+                    let hand = draw_hand(&wall, length);
                     let expected = calc_shanten2_with_discards(hand, &limits, length / 3);
                     let number = u8::try_from(expected.shanten + 1).unwrap();
                     assert_eq!(
