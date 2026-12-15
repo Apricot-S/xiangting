@@ -148,7 +148,7 @@ The generated tables are embedded in the published Rust sources. Users do not
 need to run a generator or download data when building this crate.
 
 ```sh
-xiangting$ scripts/build_table.sh && scripts/build_map.sh && scripts/build_merge_table.sh
+xiangting$ scripts/build/table.sh && scripts/build/map.sh && scripts/build/merge_table.sh
 ```
 
 ## License
