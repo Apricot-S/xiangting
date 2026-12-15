@@ -166,7 +166,7 @@ fn build_map<const N: usize>(hand: &mut [u8; N], i: usize, n: u8, map: &mut Map)
     }
 }
 
-fn map_name<const N: usize>() -> &'static str {
+const fn map_name<const N: usize>() -> &'static str {
     match N {
         9 => "SHUPAI",
         7 => "ZIPAI",
