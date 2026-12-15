@@ -5,7 +5,7 @@
 use std::fmt::Debug;
 use std::io::{self, Write};
 
-pub(super) fn dump<T: Debug>(
+pub(super) fn write_array<T: Debug>(
     w: &mut impl Write,
     name: &str,
     ty: &str,

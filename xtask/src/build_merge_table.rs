@@ -8,7 +8,7 @@ use std::fs;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
-use crate::output::dump;
+use crate::output::write_array;
 use crate::pattern::{Costs, Patterns, dictionary_path};
 
 // Bits 0..10 and 16..26 represent optimal left and right states respectively.
@@ -55,9 +55,9 @@ fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
         .unzip();
     let dictionary = Patterns::new(combined.iter().copied());
     let ids: Vec<_> = combined.iter().map(|c| dictionary.id(c)).collect();
-    dump(w, &format!("MERGE_{name}"), "u8", None, &ids)?;
+    write_array(w, &format!("MERGE_{name}"), "u8", None, &ids)?;
     writeln!(w)?;
-    dump(
+    write_array(
         w,
         &format!("BACKWARD_{name}"),
         "u32",
@@ -78,7 +78,7 @@ fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
             backward.extend_from_slice(&states[5..]);
         }
     }
-    dump(
+    write_array(
         w,
         &format!("REPLACEMENT_NUMBERS_{name}"),
         "[u8; 5]",
@@ -86,7 +86,7 @@ fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
         &replacement_numbers,
     )?;
     writeln!(w)?;
-    dump(w, &format!("BACKWARD_{name}"), "u32", None, &backward)
+    write_array(w, &format!("BACKWARD_{name}"), "u32", None, &backward)
 }
 
 #[allow(clippy::similar_names)] // zs and zsp name successive composition stages.
