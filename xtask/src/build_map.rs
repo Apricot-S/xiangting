@@ -4,14 +4,12 @@
 
 mod replacement_number;
 
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use std::process;
 
-use xiangting::standard::core::{
-    NecessaryTilesMapValue, ReplacementNumberMapValue, UnnecessaryTilesMapValue,
-};
+use xiangting::standard::core::{NecessaryTilesMapValue, UnnecessaryTilesMapValue};
 use xiangting::standard::hash::{hash_19m, hash_shupai, hash_zipai};
 use xiangting::standard::shupai_table::SHUPAI_SIZE;
 use xiangting::standard::wanzi_19_table::WANZI_19_SIZE;
@@ -20,19 +18,20 @@ use xiangting::standard::zipai_table::ZIPAI_SIZE;
 use self::replacement_number::{
     get_19m_replacement_number, get_shupai_replacement_number, get_zipai_replacement_number,
 };
+use crate::output::write_array;
+use crate::pattern::{Costs, Patterns, dictionary_path};
 
 const MAX_REPLACEMENT_NUMBER: u8 = 14;
 
 #[derive(Default)]
 struct MapValue {
-    replacement_number: ReplacementNumberMapValue,
+    costs: Costs,
     necessary_tiles: NecessaryTilesMapValue,
     unnecessary_tiles: UnnecessaryTilesMapValue,
 }
 
 type Map = Vec<MapValue>;
 
-#[allow(clippy::too_many_lines)]
 fn pack_values<const N: usize>(hand: &[u8; N]) -> MapValue {
     debug_assert!([9, 7, 2].contains(&N));
 
@@ -91,23 +90,9 @@ fn pack_values<const N: usize>(hand: &[u8; N]) -> MapValue {
                 }
                 _ => unreachable!(),
             };
-            let replacement_number = u32::from(replacement_number);
+            pack.costs[usize::from(num_pair * 5 + num_meld)] = replacement_number;
             let necessary_tiles = u32::from(necessary_tiles);
             let unnecessary_tiles = u32::from(unnecessary_tiles);
-
-            match (num_pair, num_meld) {
-                (0, 0) => (),
-                (0, 1) => pack.replacement_number |= replacement_number,
-                (0, 2) => pack.replacement_number |= replacement_number << 2,
-                (0, 3) => pack.replacement_number |= replacement_number << 5,
-                (0, 4) => pack.replacement_number |= replacement_number << 9,
-                (1, 0) => pack.replacement_number |= replacement_number << 13,
-                (1, 1) => pack.replacement_number |= replacement_number << 15,
-                (1, 2) => pack.replacement_number |= replacement_number << 18,
-                (1, 3) => pack.replacement_number |= replacement_number << 22,
-                (1, 4) => pack.replacement_number |= replacement_number << 26,
-                _ => unreachable!(),
-            }
 
             match (num_pair, num_meld) {
                 (0, 0) => (),
@@ -181,8 +166,31 @@ fn build_map<const N: usize>(hand: &mut [u8; N], i: usize, n: u8, map: &mut Map)
     }
 }
 
-fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
-    debug_assert!([9, 7, 2].contains(&N));
+const fn map_name<const N: usize>() -> &'static str {
+    match N {
+        9 => "SHUPAI",
+        7 => "ZIPAI",
+        2 => "WANZI_19",
+        _ => unreachable!(),
+    }
+}
+
+fn dump_dictionary<const N: usize>(dictionary: &Patterns) -> io::Result<()> {
+    let path = dictionary_path(map_name::<N>());
+    fs::create_dir_all(path.parent().unwrap())?;
+    let mut w = Vec::new();
+    for row in dictionary.as_slice() {
+        write!(w, "{}", row[0])?;
+        for value in &row[1..] {
+            write!(w, ",{value}")?;
+        }
+        writeln!(w)?;
+    }
+    fs::write(path, w)
+}
+
+fn dump_map<const N: usize>(map: &Map, dictionary: &Patterns, map_path: &Path) -> io::Result<()> {
+    let name = map_name::<N>();
 
     let file = File::create(map_path)?;
     let mut w = BufWriter::new(file);
@@ -196,59 +204,33 @@ fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
     writeln!(w)?;
     writeln!(
         w,
-        "use super::core::{{NecessaryTilesMapValue, ReplacementNumberMapValue, UnnecessaryTilesMapValue}};"
+        "use super::core::{{NecessaryTilesMapValue, UnnecessaryTilesMapValue}};"
     )?;
-
-    match N {
-        9 => writeln!(w, "use super::shupai_table::SHUPAI_SIZE;")?,
-        7 => writeln!(w, "use super::zipai_table::ZIPAI_SIZE;")?,
-        2 => writeln!(w, "use super::wanzi_19_table::WANZI_19_SIZE;")?,
-        _ => unreachable!(),
-    }
-
+    writeln!(
+        w,
+        "use super::{}_table::{name}_SIZE;",
+        name.to_ascii_lowercase()
+    )?;
     writeln!(w)?;
-    writeln!(w, "#[rustfmt::skip]")?;
 
-    match N {
-        9 => write!(
-            w,
-            "pub(super) static SHUPAI_REPLACEMENT_NUMBER_MAP: [ReplacementNumberMapValue; SHUPAI_SIZE] = ["
-        )?,
-        7 => write!(
-            w,
-            "pub(super) static ZIPAI_REPLACEMENT_NUMBER_MAP: [ReplacementNumberMapValue; ZIPAI_SIZE] = ["
-        )?,
-        2 => write!(
-            w,
-            "pub(super) static WANZI_19_REPLACEMENT_NUMBER_MAP: [ReplacementNumberMapValue; WANZI_19_SIZE] = ["
-        )?,
-        _ => unreachable!(),
-    }
-
-    for entry in map {
-        write!(w, "{},", entry.replacement_number)?;
-    }
-
-    writeln!(w, "];")?;
-
+    let ids: Vec<_> = map
+        .iter()
+        .map(|entry| dictionary.id(&entry.costs))
+        .collect();
+    write_array(
+        &mut w,
+        &format!("{name}_PATTERN_MAP"),
+        "u8",
+        Some(&format!("{name}_SIZE")),
+        &ids,
+    )?;
     writeln!(w)?;
-    writeln!(w, "#[rustfmt::skip]")?;
 
-    match N {
-        9 => write!(
-            w,
-            "pub(super) static SHUPAI_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; SHUPAI_SIZE] = ["
-        )?,
-        7 => write!(
-            w,
-            "pub(super) static ZIPAI_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; ZIPAI_SIZE] = ["
-        )?,
-        2 => write!(
-            w,
-            "pub(super) static WANZI_19_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; WANZI_19_SIZE] = ["
-        )?,
-        _ => unreachable!(),
-    }
+    writeln!(w, "#[rustfmt::skip]")?;
+    write!(
+        w,
+        "pub(super) static {name}_NECESSARY_TILES_MAP: [NecessaryTilesMapValue; {name}_SIZE] = ["
+    )?;
 
     for entry in map {
         write!(w, "[")?;
@@ -259,25 +241,13 @@ fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
     }
 
     writeln!(w, "];")?;
-
     writeln!(w)?;
-    writeln!(w, "#[rustfmt::skip]")?;
 
-    match N {
-        9 => write!(
-            w,
-            "pub(super) static SHUPAI_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; SHUPAI_SIZE] = ["
-        )?,
-        7 => write!(
-            w,
-            "pub(super) static ZIPAI_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; ZIPAI_SIZE] = ["
-        )?,
-        2 => write!(
-            w,
-            "pub(super) static WANZI_19_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; WANZI_19_SIZE] = ["
-        )?,
-        _ => unreachable!(),
-    }
+    writeln!(w, "#[rustfmt::skip]")?;
+    write!(
+        w,
+        "pub(super) static {name}_UNNECESSARY_TILES_MAP: [UnnecessaryTilesMapValue; {name}_SIZE] = ["
+    )?;
 
     for entry in map {
         write!(w, "[")?;
@@ -299,7 +269,7 @@ pub fn run(args: &[String]) {
 
     if args.len() != 3 {
         eprintln!(
-            "Usage: cargo xtask build-map <PATH TO SHUPAI MAP> <PATH TO ZIPAI MAP> <PATH TO WANZI 19 MAP>"
+            "Usage: xtask build-map <PATH TO SHUPAI MAP> <PATH TO ZIPAI MAP> <PATH TO WANZI 19 MAP>"
         );
         process::exit(1);
     }
@@ -313,8 +283,11 @@ pub fn run(args: &[String]) {
         shupai_map.resize_with(SHUPAI_SIZE, Default::default);
         let mut hand = [0u8; 9];
         build_map(&mut hand, 0, 0, &mut shupai_map);
+        let shupai_dictionary = Patterns::new(shupai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<9>(&shupai_map, shupai_map_path).expect("Failed to dump shupai map");
+        dump_map::<9>(&shupai_map, &shupai_dictionary, shupai_map_path)
+            .expect("Failed to dump shupai map");
+        dump_dictionary::<9>(&shupai_dictionary).expect("Failed to dump shupai dictionary");
     }
 
     {
@@ -322,8 +295,11 @@ pub fn run(args: &[String]) {
         zipai_map.resize_with(ZIPAI_SIZE, Default::default);
         let mut hand = [0u8; 7];
         build_map(&mut hand, 0, 0, &mut zipai_map);
+        let zipai_dictionary = Patterns::new(zipai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<7>(&zipai_map, zipai_map_path).expect("Failed to dump zipai map");
+        dump_map::<7>(&zipai_map, &zipai_dictionary, zipai_map_path)
+            .expect("Failed to dump zipai map");
+        dump_dictionary::<7>(&zipai_dictionary).expect("Failed to dump zipai dictionary");
     }
 
     {
@@ -331,8 +307,11 @@ pub fn run(args: &[String]) {
         wanzi_19_map.resize_with(WANZI_19_SIZE, Default::default);
         let mut hand = [0u8; 2];
         build_map(&mut hand, 0, 0, &mut wanzi_19_map);
+        let wanzi_19_dictionary = Patterns::new(wanzi_19_map.iter().map(|entry| entry.costs));
 
-        dump_map::<2>(&wanzi_19_map, wanzi_19_map_path).expect("Failed to dump wanzi 19 map");
+        dump_map::<2>(&wanzi_19_map, &wanzi_19_dictionary, wanzi_19_map_path)
+            .expect("Failed to dump wanzi 19 map");
+        dump_dictionary::<2>(&wanzi_19_dictionary).expect("Failed to dump wanzi 19 dictionary");
     }
 
     let elapsed_time = start.elapsed();

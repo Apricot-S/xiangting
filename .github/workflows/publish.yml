@@ -23,6 +23,11 @@ jobs:
       - name: Test
         run: cargo test --verbose
 
+      - name: Verify packaged build and distribution size
+        run: |
+          cargo package --locked
+          bash scripts/check_package_size.sh target/package/xiangting-*.crate
+
       - name: Publish
         run: cargo publish
         env:

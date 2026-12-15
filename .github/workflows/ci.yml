@@ -44,7 +44,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Clippy (default)
-        run: cargo clippy --workspace --all-targets
+        run: cargo lint
 
       - name: Clippy (build-map library)
         run: cargo clippy -p xiangting --lib --features build-map
@@ -73,6 +73,35 @@ jobs:
 
       - name: Test
         run: cargo test --verbose
+
+      - name: Test generated tables
+        run: cargo test -p xtask
+
+  generated:
+    name: Generated files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Generate tables
+        run: bash scripts/build_table.sh
+
+      - name: Generate maps
+        run: bash scripts/build_map.sh
+
+      - name: Generate composition LUT
+        run: bash scripts/build_merge_table.sh
+
+      - name: Verify generated files are up to date
+        run: git diff --exit-code -- src/standard/
 
   msrv:
     name: MSRV
