@@ -36,9 +36,12 @@ fn hands(three: bool, length: Option<usize>, flush: bool) -> Vec<TileCounts> {
 }
 
 fn measure<T>(pool: &[TileCounts], mut calculate: impl FnMut(&TileCounts) -> T) -> f64 {
+    // Warm up with one untimed pass over the pool.
     for hand in pool {
         black_box(calculate(black_box(hand)));
     }
+
+    let calls_per_sample = u32::try_from(5 * pool.len()).unwrap();
     let mut samples = [0.0; 7];
     for sample in &mut samples {
         let start = Instant::now();
@@ -47,9 +50,11 @@ fn measure<T>(pool: &[TileCounts], mut calculate: impl FnMut(&TileCounts) -> T) 
                 black_box(calculate(black_box(hand)));
             }
         }
-        *sample =
-            start.elapsed().as_secs_f64() * 1e9 / f64::from(u32::try_from(5 * pool.len()).unwrap());
+        let elapsed_ns = start.elapsed().as_secs_f64() * 1e9;
+        *sample = elapsed_ns / f64::from(calls_per_sample);
     }
+
+    // Use the median to reduce the impact of outliers.
     samples.sort_by(f64::total_cmp);
     samples[3]
 }
