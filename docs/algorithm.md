@@ -81,7 +81,7 @@ Both layouts below store 399,600 packed entries (1,598,400 bytes).
 
 Local comparison on Windows x86-64 with Rust 1.100.1, in ns/hand.
 A temporary paired benchmark linked both implementations, used the
-100,000-hand pools from `benches/algorithm.rs` (seed 42), and checked
+100,000-hand pools from `benches/workloads.rs` (seed 42), and checked
 equal results before timing. Each run alternated which layout went first
 over 20 paired passes per API. Each cell is the median of three run medians.
 
@@ -105,7 +105,7 @@ run-to-run variation. Results may vary by compiler and CPU.
 These measurements used runtime split enumeration. They do not measure
 the current backward tables.
 
-`cargo bench --bench algorithm` pre-generates 100,000 hands per case with seed
+`cargo bench --bench workloads` pre-generates 100,000 hands per case with seed
 42. Input generation is not timed. Each API is warmed up, then the median of
 seven batches of 500,000 calls is reported. The original executable was saved
 before replacing the algorithm, and executables were run sequentially without

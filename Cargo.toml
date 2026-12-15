@@ -42,9 +42,9 @@ build-map = []
 correctness = []
 
 [[bench]]
-name = "bench"
+name = "comparison"
 harness = false
 
 [[bench]]
-name = "algorithm"
+name = "workloads"
 harness = false

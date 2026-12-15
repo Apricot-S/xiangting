@@ -3,7 +3,7 @@
 // This file is part of https://github.com/Apricot-S/xiangting
 
 //! Deterministic, pre-generated inputs for comparing algorithm revisions.
-//! Run with `cargo bench --bench algorithm`. No input generation is timed.
+//! Run with `cargo bench --bench workloads`. No input generation is timed.
 
 use std::hint::black_box;
 use std::time::Instant;
