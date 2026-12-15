@@ -166,11 +166,20 @@ fn build_map<const N: usize>(hand: &mut [u8; N], i: usize, n: u8, map: &mut Map)
     }
 }
 
-fn save_dictionary(name: &str, dictionary: &[Costs]) -> io::Result<()> {
-    let path = dictionary_path(name);
+fn map_name<const N: usize>() -> &'static str {
+    match N {
+        9 => "SHUPAI",
+        7 => "ZIPAI",
+        2 => "WANZI_19",
+        _ => unreachable!(),
+    }
+}
+
+fn dump_dictionary<const N: usize>(dictionary: &Patterns) -> io::Result<()> {
+    let path = dictionary_path(map_name::<N>());
     fs::create_dir_all(path.parent().unwrap())?;
     let mut w = Vec::new();
-    for row in dictionary {
+    for row in dictionary.as_slice() {
         write!(w, "{}", row[0])?;
         for value in &row[1..] {
             write!(w, ",{value}")?;
@@ -180,7 +189,7 @@ fn save_dictionary(name: &str, dictionary: &[Costs]) -> io::Result<()> {
     fs::write(path, w)
 }
 
-fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
+fn dump_map<const N: usize>(map: &Map, map_path: &Path, dictionary: &Patterns) -> io::Result<()> {
     debug_assert!([9, 7, 2].contains(&N));
 
     let file = File::create(map_path)?;
@@ -206,14 +215,7 @@ fn dump_map<const N: usize>(map: &Map, map_path: &Path) -> io::Result<()> {
     }
 
     writeln!(w)?;
-    let name = match N {
-        9 => "SHUPAI",
-        7 => "ZIPAI",
-        2 => "WANZI_19",
-        _ => unreachable!(),
-    };
-    let dictionary = Patterns::new(map.iter().map(|entry| entry.costs));
-    save_dictionary(name, dictionary.as_slice())?;
+    let name = map_name::<N>();
     let ids: Vec<_> = map
         .iter()
         .map(|entry| dictionary.id(&entry.costs))
@@ -308,8 +310,11 @@ pub fn run(args: &[String]) {
         shupai_map.resize_with(SHUPAI_SIZE, Default::default);
         let mut hand = [0u8; 9];
         build_map(&mut hand, 0, 0, &mut shupai_map);
+        let dictionary = Patterns::new(shupai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<9>(&shupai_map, shupai_map_path).expect("Failed to dump shupai map");
+        dump_map::<9>(&shupai_map, shupai_map_path, &dictionary)
+            .expect("Failed to dump shupai map");
+        dump_dictionary::<9>(&dictionary).expect("Failed to dump shupai dictionary");
     }
 
     {
@@ -317,8 +322,10 @@ pub fn run(args: &[String]) {
         zipai_map.resize_with(ZIPAI_SIZE, Default::default);
         let mut hand = [0u8; 7];
         build_map(&mut hand, 0, 0, &mut zipai_map);
+        let dictionary = Patterns::new(zipai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<7>(&zipai_map, zipai_map_path).expect("Failed to dump zipai map");
+        dump_map::<7>(&zipai_map, zipai_map_path, &dictionary).expect("Failed to dump zipai map");
+        dump_dictionary::<7>(&dictionary).expect("Failed to dump zipai dictionary");
     }
 
     {
@@ -326,8 +333,11 @@ pub fn run(args: &[String]) {
         wanzi_19_map.resize_with(WANZI_19_SIZE, Default::default);
         let mut hand = [0u8; 2];
         build_map(&mut hand, 0, 0, &mut wanzi_19_map);
+        let dictionary = Patterns::new(wanzi_19_map.iter().map(|entry| entry.costs));
 
-        dump_map::<2>(&wanzi_19_map, wanzi_19_map_path).expect("Failed to dump wanzi 19 map");
+        dump_map::<2>(&wanzi_19_map, wanzi_19_map_path, &dictionary)
+            .expect("Failed to dump wanzi 19 map");
+        dump_dictionary::<2>(&dictionary).expect("Failed to dump wanzi 19 dictionary");
     }
 
     let elapsed_time = start.elapsed();
