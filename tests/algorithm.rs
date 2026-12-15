@@ -54,7 +54,16 @@ fn draw_hand(wall: &[usize], length: usize) -> [u8; 34] {
 
 #[test]
 fn all_apis_match_independent_solver_for_both_rules_and_all_lengths() {
-    let mut rng = Pcg64Mcg::seed_from_u64(42);
+    let seed = match std::env::var("XIANGTING_TEST_SEED") {
+        Ok(value) => value
+            .parse::<u64>()
+            .expect("XIANGTING_TEST_SEED must be a u64"),
+        Err(std::env::VarError::NotPresent) => rand::random(),
+        Err(err) => panic!("Invalid XIANGTING_TEST_SEED: {err}"),
+    };
+    eprintln!("XIANGTING_TEST_SEED={seed}");
+    let mut rng = Pcg64Mcg::seed_from_u64(seed);
+
     for three in [false, true] {
         let rule = if three {
             PlayerCount::Three
