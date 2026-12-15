@@ -310,11 +310,11 @@ pub fn run(args: &[String]) {
         shupai_map.resize_with(SHUPAI_SIZE, Default::default);
         let mut hand = [0u8; 9];
         build_map(&mut hand, 0, 0, &mut shupai_map);
-        let dictionary = Patterns::new(shupai_map.iter().map(|entry| entry.costs));
+        let shupai_dictionary = Patterns::new(shupai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<9>(&shupai_map, shupai_map_path, &dictionary)
+        dump_map::<9>(&shupai_map, shupai_map_path, &shupai_dictionary)
             .expect("Failed to dump shupai map");
-        dump_dictionary::<9>(&dictionary).expect("Failed to dump shupai dictionary");
+        dump_dictionary::<9>(&shupai_dictionary).expect("Failed to dump shupai dictionary");
     }
 
     {
@@ -322,10 +322,11 @@ pub fn run(args: &[String]) {
         zipai_map.resize_with(ZIPAI_SIZE, Default::default);
         let mut hand = [0u8; 7];
         build_map(&mut hand, 0, 0, &mut zipai_map);
-        let dictionary = Patterns::new(zipai_map.iter().map(|entry| entry.costs));
+        let zipai_dictionary = Patterns::new(zipai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<7>(&zipai_map, zipai_map_path, &dictionary).expect("Failed to dump zipai map");
-        dump_dictionary::<7>(&dictionary).expect("Failed to dump zipai dictionary");
+        dump_map::<7>(&zipai_map, zipai_map_path, &zipai_dictionary)
+            .expect("Failed to dump zipai map");
+        dump_dictionary::<7>(&zipai_dictionary).expect("Failed to dump zipai dictionary");
     }
 
     {
@@ -333,11 +334,11 @@ pub fn run(args: &[String]) {
         wanzi_19_map.resize_with(WANZI_19_SIZE, Default::default);
         let mut hand = [0u8; 2];
         build_map(&mut hand, 0, 0, &mut wanzi_19_map);
-        let dictionary = Patterns::new(wanzi_19_map.iter().map(|entry| entry.costs));
+        let wanzi_19_dictionary = Patterns::new(wanzi_19_map.iter().map(|entry| entry.costs));
 
-        dump_map::<2>(&wanzi_19_map, wanzi_19_map_path, &dictionary)
+        dump_map::<2>(&wanzi_19_map, wanzi_19_map_path, &wanzi_19_dictionary)
             .expect("Failed to dump wanzi 19 map");
-        dump_dictionary::<2>(&dictionary).expect("Failed to dump wanzi 19 dictionary");
+        dump_dictionary::<2>(&wanzi_19_dictionary).expect("Failed to dump wanzi 19 dictionary");
     }
 
     let elapsed_time = start.elapsed();
