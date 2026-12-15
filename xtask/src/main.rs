@@ -21,7 +21,6 @@ fn main() {
     };
 
     match command.as_str() {
-        "build-merge-table" => build_merge_table::run(command_args),
         "build-table" => build_table::run(command_args),
         "build-map" => {
             #[cfg(feature = "build-map")]
@@ -34,6 +33,7 @@ fn main() {
                 process::exit(1);
             }
         }
+        "build-merge-table" => build_merge_table::run(command_args),
         _ => {
             eprintln!("Unknown xtask command: {command}");
             process::exit(1);
