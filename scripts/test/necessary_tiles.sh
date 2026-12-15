@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 
-source "$(dirname "$0")/test_verify_common.sh"
+source "$(dirname "$0")/common.sh"
 
-run_verify_test correctness verify_necessary_tiles "$@"
+run_verify_test verify_necessary_tiles "$@"
