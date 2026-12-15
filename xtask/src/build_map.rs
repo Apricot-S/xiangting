@@ -189,7 +189,7 @@ fn dump_dictionary<const N: usize>(dictionary: &Patterns) -> io::Result<()> {
     fs::write(path, w)
 }
 
-fn dump_map<const N: usize>(map: &Map, map_path: &Path, dictionary: &Patterns) -> io::Result<()> {
+fn dump_map<const N: usize>(map: &Map, dictionary: &Patterns, map_path: &Path) -> io::Result<()> {
     debug_assert!([9, 7, 2].contains(&N));
 
     let file = File::create(map_path)?;
@@ -312,7 +312,7 @@ pub fn run(args: &[String]) {
         build_map(&mut hand, 0, 0, &mut shupai_map);
         let shupai_dictionary = Patterns::new(shupai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<9>(&shupai_map, shupai_map_path, &shupai_dictionary)
+        dump_map::<9>(&shupai_map, &shupai_dictionary, shupai_map_path)
             .expect("Failed to dump shupai map");
         dump_dictionary::<9>(&shupai_dictionary).expect("Failed to dump shupai dictionary");
     }
@@ -324,7 +324,7 @@ pub fn run(args: &[String]) {
         build_map(&mut hand, 0, 0, &mut zipai_map);
         let zipai_dictionary = Patterns::new(zipai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<7>(&zipai_map, zipai_map_path, &zipai_dictionary)
+        dump_map::<7>(&zipai_map, &zipai_dictionary, zipai_map_path)
             .expect("Failed to dump zipai map");
         dump_dictionary::<7>(&zipai_dictionary).expect("Failed to dump zipai dictionary");
     }
@@ -336,7 +336,7 @@ pub fn run(args: &[String]) {
         build_map(&mut hand, 0, 0, &mut wanzi_19_map);
         let wanzi_19_dictionary = Patterns::new(wanzi_19_map.iter().map(|entry| entry.costs));
 
-        dump_map::<2>(&wanzi_19_map, wanzi_19_map_path, &wanzi_19_dictionary)
+        dump_map::<2>(&wanzi_19_map, &wanzi_19_dictionary, wanzi_19_map_path)
             .expect("Failed to dump wanzi 19 map");
         dump_dictionary::<2>(&wanzi_19_dictionary).expect("Failed to dump wanzi 19 dictionary");
     }
