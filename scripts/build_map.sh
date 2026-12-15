@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-set -eu
+set -euo pipefail
 
 cargo run --release -p xtask --features build-map -- build-map \
     src/standard/shupai_map.rs \
