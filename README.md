@@ -10,6 +10,7 @@ A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向�
 Documentation:
 
 - [API reference (docs.rs)](https://docs.rs/xiangting)
+- [Standard-hand algorithm](docs/algorithm.md)
 
 ## References
 
