@@ -109,27 +109,45 @@ mod tests {
     fn calculate_unnecessary_tiles_ok_standard_tenpai() {
         let bingpai = TileCounts::from_code("123m456p789s1122z");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Four);
-        let (replacement_number, unnecessary_tiles) = ret.unwrap().overall;
-        assert_eq!(replacement_number, 1);
-        assert_eq!(unnecessary_tiles, TileFlags::from_code(""));
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("")),
+                standard: (1, TileFlags::from_code("")),
+                qiduizi: Some((5, TileFlags::from_code("123m456p789s"))),
+                shisanyao: Some((9, TileFlags::from_code("23m456p78s12z"))),
+            }
+        );
     }
 
     #[test]
     fn calculate_unnecessary_tiles_ok_qiduizi_tenpai() {
         let bingpai = TileCounts::from_code("1188m288p55s1177z");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Four);
-        let (replacement_number, unnecessary_tiles) = ret.unwrap().overall;
-        assert_eq!(replacement_number, 1);
-        assert_eq!(unnecessary_tiles, TileFlags::from_code(""));
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("")),
+                standard: (4, TileFlags::from_code("18m28p5s17z")),
+                qiduizi: Some((1, TileFlags::from_code(""))),
+                shisanyao: Some((10, TileFlags::from_code("18m28p5s17z"))),
+            }
+        );
     }
 
     #[test]
     fn calculate_unnecessary_tiles_ok_shisanyao_tenpai() {
         let bingpai = TileCounts::from_code("19m19p19s1234567z");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Four);
-        let (replacement_number, unnecessary_tiles) = ret.unwrap().overall;
-        assert_eq!(replacement_number, 1);
-        assert_eq!(unnecessary_tiles, TileFlags::from_code(""));
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("")),
+                standard: (9, TileFlags::from_code("19m19p19s1234567z")),
+                qiduizi: Some((7, TileFlags::from_code("19m19p19s1234567z"))),
+                shisanyao: Some((1, TileFlags::from_code(""))),
+            }
+        );
     }
 
     #[test]
@@ -181,27 +199,45 @@ mod tests {
     fn calculate_unnecessary_tiles_3_player_ok_standard_tenpai() {
         let bingpai = TileCounts::from_code("111m456p789s1122z");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Three);
-        let (replacement_number, unnecessary_tiles) = ret.unwrap().overall;
-        assert_eq!(replacement_number, 1);
-        assert_eq!(unnecessary_tiles, TileFlags::from_code(""));
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("")),
+                standard: (1, TileFlags::from_code("")),
+                qiduizi: Some((4, TileFlags::from_code("1m456p789s"))),
+                shisanyao: Some((9, TileFlags::from_code("1m456p78s12z"))),
+            }
+        );
     }
 
     #[test]
     fn calculate_unnecessary_tiles_3_player_ok_qiduizi_tenpai() {
         let bingpai = TileCounts::from_code("1199m288p55s1177z");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Three);
-        let (replacement_number, unnecessary_tiles) = ret.unwrap().overall;
-        assert_eq!(replacement_number, 1);
-        assert_eq!(unnecessary_tiles, TileFlags::from_code(""));
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("")),
+                standard: (4, TileFlags::from_code("19m28p5s17z")),
+                qiduizi: Some((1, TileFlags::from_code(""))),
+                shisanyao: Some((9, TileFlags::from_code("19m28p5s17z"))),
+            }
+        );
     }
 
     #[test]
     fn calculate_unnecessary_tiles_3_player_ok_shisanyao_tenpai() {
         let bingpai = TileCounts::from_code("19m19p19s1234567z");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Three);
-        let (replacement_number, unnecessary_tiles) = ret.unwrap().overall;
-        assert_eq!(replacement_number, 1);
-        assert_eq!(unnecessary_tiles, TileFlags::from_code(""));
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("")),
+                standard: (9, TileFlags::from_code("19m19p19s1234567z")),
+                qiduizi: Some((7, TileFlags::from_code("19m19p19s1234567z"))),
+                shisanyao: Some((1, TileFlags::from_code(""))),
+            }
+        );
     }
 
     #[test]
