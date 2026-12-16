@@ -4,94 +4,61 @@
 
 use xiangting::{PlayerCount, TileCounts, calculate_replacement_number};
 
+/// Calculates necessary tiles for a 3n+1 hand.
+///
 /// # Panics
 ///
-/// Panics if `bingpai` is not a valid four-player hand.
+/// Panics if the hand is invalid for four players.
 #[must_use]
 pub fn calculate_necessary_tiles(bingpai: &TileCounts) -> u64 {
-    let mut bingpai = *bingpai;
+    let mut hand = *bingpai;
+    let number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+    debug_assert_eq!(hand.iter().sum::<u8>() % 3, 1);
 
-    let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four).unwrap();
-    if replacement_number == 0 {
-        return 0;
-    }
-
-    let mut necessary_tiles = 0u64;
-
-    match bingpai.iter().sum::<u8>() {
-        n if n % 3 == 1 => {
-            for tile in 0..34 {
-                if bingpai[tile] >= 4 {
-                    continue;
-                }
-
-                bingpai[tile] += 1;
-                let new_replacement_number =
-                    calculate_replacement_number(&bingpai, PlayerCount::Four).unwrap();
-                if new_replacement_number < replacement_number {
-                    necessary_tiles |= 1 << tile;
-                }
-                bingpai[tile] -= 1;
-            }
+    let mut tiles = 0;
+    for tile in 0..hand.len() {
+        if hand[tile] == 4 {
+            continue;
         }
-        n if n % 3 == 2 => {
-            for tile in 0..34 {
-                if bingpai[tile] >= 4 {
-                    continue;
-                }
 
-                let new_replacement_number =
-                    calculate_replacement_number(&bingpai, PlayerCount::Four).unwrap();
-                if new_replacement_number < replacement_number {
-                    necessary_tiles |= 1 << tile;
-                }
-            }
+        hand[tile] += 1;
+        let new_number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+        hand[tile] -= 1;
+
+        if new_number < number {
+            tiles |= 1 << tile;
         }
-        _ => panic!("invalid hand"),
     }
-
-    necessary_tiles
+    tiles
 }
 
+/// Calculates unnecessary tiles for a 3n+2 hand.
+///
 /// # Panics
 ///
-/// Panics if `bingpai` is not a valid four-player hand.
+/// Panics if the hand is invalid for four players.
 #[must_use]
 pub fn calculate_unnecessary_tiles(bingpai: &TileCounts) -> u64 {
-    let mut bingpai = *bingpai;
-
-    let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four).unwrap();
-    if replacement_number == 0 {
+    let mut hand = *bingpai;
+    let number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+    debug_assert_eq!(hand.iter().sum::<u8>() % 3, 2);
+    if number == 0 {
         return 0;
     }
 
-    let mut unnecessary_tiles = 0u64;
-    match bingpai.iter().sum::<u8>() {
-        n if n % 3 == 1 => {
-            for tile in 0..34 {
-                if bingpai[tile] > 0 {
-                    let new_replacement_number =
-                        calculate_replacement_number(&bingpai, PlayerCount::Four).unwrap();
-                    if new_replacement_number == replacement_number {
-                        unnecessary_tiles |= 1 << tile;
-                    }
-                }
-            }
+    let mut tiles = 0;
+    for tile in 0..hand.len() {
+        if hand[tile] == 0 {
+            continue;
         }
-        n if n % 3 == 2 => {
-            for tile in 0..34 {
-                if bingpai[tile] > 0 {
-                    bingpai[tile] -= 1;
-                    let new_replacement_number =
-                        calculate_replacement_number(&bingpai, PlayerCount::Four).unwrap();
-                    if new_replacement_number == replacement_number {
-                        unnecessary_tiles |= 1 << tile;
-                    }
-                    bingpai[tile] += 1;
-                }
-            }
+
+        hand[tile] -= 1;
+        let new_number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+        hand[tile] += 1;
+
+        if new_number == number {
+            tiles |= 1 << tile;
         }
-        _ => panic!("invalid hand"),
     }
-    unnecessary_tiles
+    tiles
 }
