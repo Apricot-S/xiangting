@@ -8,9 +8,10 @@ mod random_hand;
 use std::env;
 
 use criterion::{Criterion, criterion_group, criterion_main};
+use rand_pcg::Pcg64Mcg;
 use random_hand::{
-    create_rng, generate_random_full_flush_pure_hand, generate_random_half_flush_pure_hand,
-    generate_random_non_simple_pure_hand, generate_random_pure_hand,
+    create_rng, random_full_flush_pure_hand_generator, random_half_flush_pure_hand_generator,
+    random_non_simple_pure_hand_generator, random_pure_hand_generator,
 };
 use shanten_dp::{Mode, calc_shanten, calc_shanten2, make_tile_limits};
 use xiangting::{
@@ -30,7 +31,7 @@ fn num_hand_pool() -> usize {
         .unwrap_or(DEFAULT_NUM_HAND_POOL)
 }
 
-fn generate_hands(generate_hand: fn(&mut rand_pcg::Pcg64Mcg) -> [u8; 34]) -> Vec<[u8; 34]> {
+fn generate_hands(mut generate_hand: impl FnMut(&mut Pcg64Mcg) -> [u8; 34]) -> Vec<[u8; 34]> {
     let mut rng = create_rng();
     (0..num_hand_pool())
         .map(|_| generate_hand(&mut rng))
@@ -48,7 +49,7 @@ fn num_melds(hand: &[u8; 34]) -> usize {
 }
 
 fn shanten_number(c: &mut Criterion) {
-    let hands = generate_hands(generate_random_pure_hand);
+    let hands = generate_hands(random_pure_hand_generator());
     let tile_limits = make_tile_limits(false);
 
     let mut group = c.benchmark_group("normal/shanten_number");
@@ -81,10 +82,10 @@ fn shanten_number(c: &mut Criterion) {
 }
 
 fn variant_shanten_number(c: &mut Criterion) {
-    let normal_hands = generate_hands(generate_random_pure_hand);
-    let half_flush_hands = generate_hands(generate_random_half_flush_pure_hand);
-    let full_flush_hands = generate_hands(generate_random_full_flush_pure_hand);
-    let non_simple_hands = generate_hands(generate_random_non_simple_pure_hand);
+    let normal_hands = generate_hands(random_pure_hand_generator());
+    let half_flush_hands = generate_hands(random_half_flush_pure_hand_generator());
+    let full_flush_hands = generate_hands(random_full_flush_pure_hand_generator());
+    let non_simple_hands = generate_hands(random_non_simple_pure_hand_generator());
 
     let mut group = c.benchmark_group("variant/shanten_number");
     group.sample_size(SAMPLE_SIZE);
@@ -121,7 +122,7 @@ fn variant_shanten_number(c: &mut Criterion) {
 }
 
 fn necessary_tiles(c: &mut Criterion) {
-    let hands = generate_hands(generate_random_pure_hand);
+    let hands = generate_hands(random_pure_hand_generator());
     let tile_limits = make_tile_limits(false);
 
     let mut group = c.benchmark_group("normal/necessary_tiles");
@@ -161,7 +162,7 @@ fn necessary_tiles(c: &mut Criterion) {
 }
 
 fn unnecessary_tiles(c: &mut Criterion) {
-    let hands = generate_hands(generate_random_pure_hand);
+    let hands = generate_hands(random_pure_hand_generator());
     let tile_limits = make_tile_limits(false);
 
     let mut group = c.benchmark_group("normal/unnecessary_tiles");
