@@ -2,7 +2,6 @@
 
 [![Crate](https://img.shields.io/crates/v/xiangting.svg)](https://crates.io/crates/xiangting)
 [![Minimum Supported Rust Version](https://img.shields.io/crates/msrv/xiangting)](https://crates.io/crates/xiangting)
-[![API](https://img.shields.io/badge/api-main-yellow.svg)](https://apricot-s.github.io/xiangting/xiangting)
 [![API](https://docs.rs/xiangting/badge.svg)](https://docs.rs/xiangting)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/Apricot-S/xiangting)
 
@@ -10,7 +9,6 @@ A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向�
 
 Documentation:
 
-- [API reference (main branch)](https://Apricot-S.github.io/xiangting/xiangting)
 - [API reference (docs.rs)](https://docs.rs/xiangting)
 
 ## References
