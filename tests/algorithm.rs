@@ -84,17 +84,17 @@ fn all_apis_match_independent_solver_for_both_rules_and_all_lengths() {
                     let expected = calc_shanten2_with_discards(hand, &limits, length / 3);
                     let number = u8::try_from(expected.shanten + 1).unwrap();
                     assert_eq!(
-                        calculate_replacement_number(&hand, rule).unwrap(),
+                        calculate_replacement_number(&hand, rule).unwrap().overall,
                         number,
                         "{rule:?} {hand:?}"
                     );
                     assert_eq!(
-                        calculate_necessary_tiles(&hand, rule).unwrap(),
+                        calculate_necessary_tiles(&hand, rule).unwrap().overall,
                         (number, expected.waits),
                         "{rule:?} {hand:?}"
                     );
                     assert_eq!(
-                        calculate_unnecessary_tiles(&hand, rule).unwrap(),
+                        calculate_unnecessary_tiles(&hand, rule).unwrap().overall,
                         (number, expected.discards),
                         "{rule:?} {hand:?}"
                     );

@@ -73,9 +73,15 @@ fn main() {
             ("flush14", Some(14), true),
         ] {
             let pool = hands(three, length, flush);
-            let number = measure(&pool, |h| calculate_replacement_number(h, rule).unwrap());
-            let necessary = measure(&pool, |h| calculate_necessary_tiles(h, rule).unwrap());
-            let unnecessary = measure(&pool, |h| calculate_unnecessary_tiles(h, rule).unwrap());
+            let number = measure(&pool, |h| {
+                calculate_replacement_number(h, rule).unwrap().overall
+            });
+            let necessary = measure(&pool, |h| {
+                calculate_necessary_tiles(h, rule).unwrap().overall
+            });
+            let unnecessary = measure(&pool, |h| {
+                calculate_unnecessary_tiles(h, rule).unwrap().overall
+            });
             println!(
                 "{} {label}: {number:.2} {necessary:.2} {unnecessary:.2} ns/hand",
                 if three { "3p" } else { "4p" }

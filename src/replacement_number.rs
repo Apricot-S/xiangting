@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
+use super::ByHandType;
 use super::qiduizi;
 use super::shisanyao;
 use super::standard;
@@ -10,6 +11,8 @@ use crate::config::PlayerCount;
 use crate::tile::TileCounts;
 
 /// Calculates the replacement number (= xiàngtīng number + 1) for a given hand.
+///
+/// Returns the overall value and the value for each hand type. See [`ByHandType`].
 ///
 /// # Arguments
 ///
@@ -34,7 +37,7 @@ use crate::tile::TileCounts;
 ///     2, 3, 0, 0, 0, 0, 0, // z
 /// ];
 ///
-/// let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four)?;
+/// let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four)?.overall;
 /// assert_eq!(replacement_number, 0u8);
 /// # Ok(())
 /// # }
@@ -54,10 +57,10 @@ use crate::tile::TileCounts;
 ///     4, 3, 2, 0, 0, 0, 0, // z
 /// ];
 ///
-/// let replacement_number_4p = calculate_replacement_number(&hand, PlayerCount::Four)?;
+/// let replacement_number_4p = calculate_replacement_number(&hand, PlayerCount::Four)?.overall;
 /// assert_eq!(replacement_number_4p, 2u8);
 ///
-/// let replacement_number_3p = calculate_replacement_number(&hand, PlayerCount::Three)?;
+/// let replacement_number_3p = calculate_replacement_number(&hand, PlayerCount::Three)?.overall;
 /// assert_eq!(replacement_number_3p, 3u8);
 /// # Ok(())
 /// # }
@@ -66,21 +69,21 @@ use crate::tile::TileCounts;
 pub fn calculate_replacement_number(
     bingpai: &TileCounts,
     player_count: PlayerCount,
-) -> Result<u8, BingpaiError> {
+) -> Result<ByHandType<u8>, BingpaiError> {
     match player_count {
         PlayerCount::Four => calculate_for::<FourPlayer>(bingpai),
         PlayerCount::Three => calculate_for::<ThreePlayer>(bingpai),
     }
 }
 
-fn calculate_for<R: PlayerRule>(tile_counts: &TileCounts) -> Result<u8, BingpaiError> {
+fn calculate_for<R: PlayerRule>(tile_counts: &TileCounts) -> Result<ByHandType<u8>, BingpaiError> {
     let bingpai = Bingpai::<R>::new(tile_counts)?;
 
-    let r0 = standard::calculate_replacement_number(&bingpai);
-    let r1 = qiduizi::calculate_replacement_number(&bingpai);
-    let r2 = shisanyao::calculate_replacement_number(&bingpai);
-
-    Ok(r0.min(r1).min(r2))
+    Ok(ByHandType::from_numbers(
+        standard::calculate_replacement_number(&bingpai),
+        qiduizi::calculate_replacement_number(&bingpai),
+        shisanyao::calculate_replacement_number(&bingpai),
+    ))
 }
 
 #[cfg(test)]
@@ -93,21 +96,21 @@ mod tests {
     fn calculate_replacement_number_ok_standard_tenpai() {
         let bingpai = TileCounts::from_code("123m456p789s1122z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert_eq!(replacement_number.unwrap(), 1);
+        assert_eq!(replacement_number.unwrap().overall, 1);
     }
 
     #[test]
     fn calculate_replacement_number_ok_qiduizi_tenpai() {
         let bingpai = TileCounts::from_code("1188m288p55s1177z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert_eq!(replacement_number.unwrap(), 1);
+        assert_eq!(replacement_number.unwrap().overall, 1);
     }
 
     #[test]
     fn calculate_replacement_number_ok_shisanyao_tenpai() {
         let bingpai = TileCounts::from_code("19m19p19s1234567z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert_eq!(replacement_number.unwrap(), 1);
+        assert_eq!(replacement_number.unwrap().overall, 1);
     }
 
     #[test]
@@ -168,21 +171,21 @@ mod tests {
     fn calculate_replacement_number_3_player_ok_standard_tenpai() {
         let bingpai = TileCounts::from_code("111m456p789s1122z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Three);
-        assert_eq!(replacement_number.unwrap(), 1);
+        assert_eq!(replacement_number.unwrap().overall, 1);
     }
 
     #[test]
     fn calculate_replacement_number_3_player_ok_qiduizi_tenpai() {
         let bingpai = TileCounts::from_code("1199m288p55s1177z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Three);
-        assert_eq!(replacement_number.unwrap(), 1);
+        assert_eq!(replacement_number.unwrap().overall, 1);
     }
 
     #[test]
     fn calculate_replacement_number_3_player_ok_shisanyao_tenpai() {
         let bingpai = TileCounts::from_code("19m19p19s1234567z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Three);
-        assert_eq!(replacement_number.unwrap(), 1);
+        assert_eq!(replacement_number.unwrap().overall, 1);
     }
 
     #[test]

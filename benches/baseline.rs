@@ -12,7 +12,9 @@ use xiangting::{PlayerCount, TileCounts, calculate_replacement_number};
 #[must_use]
 pub fn calculate_necessary_tiles(bingpai: &TileCounts) -> u64 {
     let mut hand = *bingpai;
-    let number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+    let number = calculate_replacement_number(&hand, PlayerCount::Four)
+        .unwrap()
+        .overall;
     debug_assert_eq!(hand.iter().sum::<u8>() % 3, 1);
 
     let mut tiles = 0;
@@ -22,7 +24,9 @@ pub fn calculate_necessary_tiles(bingpai: &TileCounts) -> u64 {
         }
 
         hand[tile] += 1;
-        let new_number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+        let new_number = calculate_replacement_number(&hand, PlayerCount::Four)
+            .unwrap()
+            .overall;
         hand[tile] -= 1;
 
         if new_number < number {
@@ -40,7 +44,9 @@ pub fn calculate_necessary_tiles(bingpai: &TileCounts) -> u64 {
 #[must_use]
 pub fn calculate_unnecessary_tiles(bingpai: &TileCounts) -> u64 {
     let mut hand = *bingpai;
-    let number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+    let number = calculate_replacement_number(&hand, PlayerCount::Four)
+        .unwrap()
+        .overall;
     debug_assert_eq!(hand.iter().sum::<u8>() % 3, 2);
     if number == 0 {
         return 0;
@@ -53,7 +59,9 @@ pub fn calculate_unnecessary_tiles(bingpai: &TileCounts) -> u64 {
         }
 
         hand[tile] -= 1;
-        let new_number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+        let new_number = calculate_replacement_number(&hand, PlayerCount::Four)
+            .unwrap()
+            .overall;
         hand[tile] += 1;
 
         if new_number == number {
