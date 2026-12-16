@@ -6,9 +6,7 @@ use super::common::YAOJIUPAI_INDICES;
 use crate::bingpai::{Bingpai, PlayerRule};
 
 pub(in super::super) fn calculate_replacement_number<R: PlayerRule>(bingpai: &Bingpai<R>) -> u8 {
-    if bingpai.num_required_bingpai_mianzi() < 4 {
-        return u8::MAX;
-    }
+    debug_assert!(bingpai.num_required_bingpai_mianzi() >= 4);
 
     let (num_kinds, has_jiangpai) = YAOJIUPAI_INDICES
         .iter()
@@ -76,11 +74,12 @@ mod tests {
         assert_eq!(replacement_number, 0);
     }
 
+    #[cfg(debug_assertions)]
     #[test]
+    #[should_panic(expected = "bingpai.num_required_bingpai_mianzi() >= 4")]
     fn calculate_replacement_number_incomplete_hand() {
         let tile_counts = TileCounts::from_code("19p19s1234567z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let replacement_number = calculate_replacement_number(&bingpai);
-        assert_eq!(replacement_number, u8::MAX);
+        calculate_replacement_number(&bingpai);
     }
 }

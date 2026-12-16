@@ -79,8 +79,13 @@ pub fn calculate_replacement_number(
 fn calculate_for<R: PlayerRule>(tile_counts: &TileCounts) -> Result<ByHandType<u8>, BingpaiError> {
     let bingpai = Bingpai::<R>::new(tile_counts)?;
 
+    let standard = standard::calculate_replacement_number(&bingpai);
+    if bingpai.num_required_bingpai_mianzi() < 4 {
+        return Ok(ByHandType::standard_only(standard));
+    }
+
     Ok(ByHandType::from_numbers(
-        standard::calculate_replacement_number(&bingpai),
+        standard,
         qiduizi::calculate_replacement_number(&bingpai),
         shisanyao::calculate_replacement_number(&bingpai),
     ))

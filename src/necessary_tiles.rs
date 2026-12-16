@@ -86,8 +86,13 @@ fn calculate_for<R: PlayerRule>(
 ) -> Result<ByHandType<(u8, TileFlags)>, BingpaiError> {
     let bingpai = Bingpai::<R>::new(tile_counts)?;
 
+    let standard = standard::calculate_necessary_tiles(&bingpai);
+    if bingpai.num_required_bingpai_mianzi() < 4 {
+        return Ok(ByHandType::standard_only(standard));
+    }
+
     Ok(ByHandType::from_tiles(
-        standard::calculate_necessary_tiles(&bingpai),
+        standard,
         qiduizi::calculate_necessary_tiles(&bingpai),
         shisanyao::calculate_necessary_tiles(&bingpai),
     ))

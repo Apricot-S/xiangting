@@ -20,13 +20,24 @@ pub struct ByHandType<T> {
     pub shisanyao: Option<T>,
 }
 
+impl<T: Copy> ByHandType<T> {
+    pub(crate) fn standard_only(standard: T) -> Self {
+        Self {
+            overall: standard,
+            standard,
+            qiduizi: None,
+            shisanyao: None,
+        }
+    }
+}
+
 impl ByHandType<u8> {
     pub(crate) fn from_numbers(standard: u8, qiduizi: u8, shisanyao: u8) -> Self {
         Self {
             overall: standard.min(qiduizi).min(shisanyao),
             standard,
-            qiduizi: (qiduizi != u8::MAX).then_some(qiduizi),
-            shisanyao: (shisanyao != u8::MAX).then_some(shisanyao),
+            qiduizi: Some(qiduizi),
+            shisanyao: Some(shisanyao),
         }
     }
 }
@@ -47,8 +58,8 @@ impl ByHandType<(u8, TileFlags)> {
         Self {
             overall: (minimum, tiles),
             standard,
-            qiduizi: (qiduizi.0 != u8::MAX).then_some(qiduizi),
-            shisanyao: (shisanyao.0 != u8::MAX).then_some(shisanyao),
+            qiduizi: Some(qiduizi),
+            shisanyao: Some(shisanyao),
         }
     }
 }
