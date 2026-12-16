@@ -160,7 +160,10 @@ jobs:
         with:
           toolchain: nightly
 
-      - uses: dtolnay/install@cargo-docs-rs
+      - uses: dtolnay/install@a75ae3c3a13004d4d2db69b04946c7f7687bda91 # master
+        with:
+          crate: cargo-docs-rs
+
       - run: cargo docs-rs
 
   doc:
