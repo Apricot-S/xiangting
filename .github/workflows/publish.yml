@@ -21,7 +21,7 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       - name: Test
-        run: cargo test --verbose
+        run: cargo test --locked --verbose
 
       - name: Verify packaged build and distribution size
         run: |
@@ -29,6 +29,6 @@ jobs:
           bash scripts/check_package_size.sh target/package/xiangting-*.crate
 
       - name: Publish
-        run: cargo publish
+        run: cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
