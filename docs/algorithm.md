@@ -1,33 +1,36 @@
 # Standard-hand forward/backward calculation
 
-A standard-hand target consists of the required number of melds and one pair.
-Let $H_t$ and $T_t$ denote the counts of tile type $t$ in the hand $H$
-and target $T$, respectively. The distance counts the missing tiles:
+## Definitions
+
+A target $T$ consists of the required melds and one pair. For each tile type
+$t$, let $H_t$ and $T_t$ be its counts in the hand and target. The distance
+counts missing tiles:
 
 $$
 d(H,T) = \sum_t \max(T_t - H_t, 0)
 $$
 
-The replacement number is the minimum distance over all valid targets.
-A tile type is necessary if at least one minimizing target needs more copies
-than the hand contains. It is unnecessary if at least one minimizing target
-needs fewer copies.
+The **replacement number** is the minimum distance over all targets.
+Among targets attaining this minimum, a tile type is:
 
-## Suit states
+- **Necessary** if $H_t < T_t$ for at least one target.
+- **Unnecessary** if $H_t > T_t$ for at least one target.
 
-Divide the hand into honors, bamboo, circles, and characters. Each group has ten states
-$(m,p)$, where $m \in \{0,1,2,3,4\}$ counts melds and $p \in \{0,1\}$ counts pairs.
-State $m + 5p$ holds the minimum distance to a target with those counts.
+## State representation
 
-A hash of the group's tile counts selects a pattern ID. Groups with identical
-vectors of ten distances share an ID within the same dictionary. Their tile
-masks can differ, so the algorithm keeps the original hashes for mask lookup.
+Divide the hand into honors, bamboo, circles, and characters.
+Each group has ten states $(m,p)$ with $m \in \{0,1,2,3,4\}$ melds
+and $p \in \{0,1\}$ pairs.
+
+A pattern ID identifies the vector of minimum distances for these ten states.
+Hands sharing a pattern can have different tile masks, so mask lookups
+use the original tile counts.
 
 ## Forward pass
 
-Merge honors with bamboo, then add circles, then characters. At each merge, split the
-parent's melds and pair between the left and right children. The parent
-distance is the minimum sum of child distances over all valid splits:
+Merge honors with bamboo, then add circles, then characters.
+For left and right distances $L$ and $R$, minimize over all splits of the
+melds and pair:
 
 $$
 D(m,p) =
@@ -35,41 +38,25 @@ D(m,p) =
 \left( L(i,j) + R(m-i,p-j) \right)
 $$
 
-For a fixed split, the children use disjoint tile types. Any left target
-can be combined with any right target, and their distances add. Consequently,
-each child of an optimal target must minimize the distance for its own state.
+The two sides use disjoint tile types. For a fixed split, their targets
+can therefore be chosen independently and their distances add.
 
-The two child pattern IDs select a row in a precomputed merge table.
-The first two merges return pattern IDs for the combined distance vectors.
-The final merge uses all nine ranks of the character suit in four-player mahjong
-and only ranks 1 and 9 in three-player mahjong.
-Each final row stores the five values $D(m,1)$.
-Selecting the required meld count gives the replacement number.
+Precomputed tables map pairs of pattern IDs to a merged pattern ID.
+The final merge yields the replacement number $D(m,1)$ for the required
+meld count $m$.
 
 ## Backward pass
 
-To find necessary or unnecessary tiles, trace the optimal splits through
-the same rows in reverse order. For each parent state, the backward table
-records every split whose child distances sum to the parent minimum.
-Each entry packs two sets of child states into a `u32`. The low 16 bits
-represent the left child and the high 16 bits represent the right child.
-Within each set, bit $m + 5p$ denotes state $(m,p)$.
+Starting from $(m,1)$, trace the merges in reverse. For each state,
+the backward table gives the child states from every split attaining
+the minimum. Tied splits can contribute different tiles.
 
-1. Read the final entry at $5 \cdot \text{row} + m$ for the required meld count.
-2. At each intermediate merge, read $10 \cdot \text{row} + \text{state}$ for every requested
-   parent state. Combine the entries with bitwise OR to retain all ties.
-3. For each group, use its original hash to look up the requested tile masks
-   for all selected states. Take the union of these masks across states and
-   groups.
+For each group, take the union of the necessary or unnecessary tile masks
+over all reached states, then combine the groups. Only membership in the
+union matters, so the two sides can be traced separately.
 
-Each local mask includes the shortages or surpluses of every minimizing
-target for that state. Keeping separate sets of left and right states
-suffices because the result only records whether a tile occurs in any
-optimal solution. The sets do not preserve which child states occur together.
-
-State zero has distance zero because its target is empty. It still contributes
-to the unnecessary mask whenever the group contains tiles. A distance of 14
-can be finite, so it cannot unconditionally be treated as infinity.
+Include $(0,0)$ even though its distance is zero. Its target is empty,
+so every tile in the group is unnecessary.
 
 ## References
 
