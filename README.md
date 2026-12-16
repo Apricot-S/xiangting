@@ -74,7 +74,7 @@ fn main() {
 ```
 
 All three functions return a `ByHandType<T>` on success. Use `.overall` for the minimum replacement number and, where applicable, the union of tiles across hand types tied for that minimum.
-Use `.standard`, `.seven_pairs`, and `.thirteen_orphans` for individual values. The latter two are `None` for hands with fewer than 13 concealed tiles.
+Use `.standard`, `.qiduizi`, and `.shisanyao` for individual values. The latter two are `None` for hands with fewer than 13 concealed tiles.
 
 ### Necessary and Unnecessary Tiles
 
