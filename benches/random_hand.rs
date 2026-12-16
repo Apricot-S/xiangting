@@ -3,7 +3,7 @@
 // This file is part of https://github.com/Apricot-S/xiangting
 
 use rand::seq::{IndexedRandom, SliceRandom};
-use rand::{Rng, RngExt, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use rand_pcg::Pcg64Mcg;
 
 #[must_use]
@@ -15,11 +15,9 @@ fn tile_from_index(index: usize) -> u8 {
     u8::try_from(index).expect("tile index must fit in u8")
 }
 
-#[inline]
-fn choose_hand_length(rng: &mut impl Rng) -> usize {
-    const CHOICES: [usize; 10] = [1, 2, 4, 5, 7, 8, 10, 11, 13, 14];
-    *CHOICES.choose(rng).unwrap()
-}
+pub const ALL_LENGTHS: &[usize] = &[1, 2, 4, 5, 7, 8, 10, 11, 13, 14];
+pub const BEFORE_DRAW: &[usize] = &[1, 4, 7, 10, 13];
+pub const AFTER_DRAW: &[usize] = &[2, 5, 8, 11, 14];
 
 #[inline]
 fn fill_hand(wall: &[u8], hand_length: usize) -> [u8; 34] {
@@ -31,12 +29,12 @@ fn fill_hand(wall: &[u8], hand_length: usize) -> [u8; 34] {
         })
 }
 
-pub fn random_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [u8; 34] {
+pub fn random_pure_hand_generator(lengths: &[usize]) -> impl FnMut(&mut Pcg64Mcg) -> [u8; 34] {
     let mut wall: [u8; 136] = std::array::from_fn(|i| tile_from_index(i / 4));
 
     move |rng| {
         wall.shuffle(rng);
-        fill_hand(&wall, choose_hand_length(rng))
+        fill_hand(&wall, *lengths.choose(rng).unwrap())
     }
 }
 
@@ -54,7 +52,7 @@ pub fn random_half_flush_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [
     move |rng| {
         let wall = &mut walls[rng.random_range(0..3)];
         wall.shuffle(rng);
-        fill_hand(wall, choose_hand_length(rng))
+        fill_hand(wall, *ALL_LENGTHS.choose(rng).unwrap())
     }
 }
 
@@ -65,7 +63,7 @@ pub fn random_full_flush_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [
     move |rng| {
         let wall = &mut walls[rng.random_range(0..3)];
         wall.shuffle(rng);
-        fill_hand(wall, choose_hand_length(rng))
+        fill_hand(wall, *ALL_LENGTHS.choose(rng).unwrap())
     }
 }
 
@@ -75,6 +73,6 @@ pub fn random_non_simple_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [
 
     move |rng| {
         wall.shuffle(rng);
-        fill_hand(&wall, choose_hand_length(rng))
+        fill_hand(&wall, *ALL_LENGTHS.choose(rng).unwrap())
     }
 }
