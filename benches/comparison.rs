@@ -8,6 +8,7 @@ mod random_hand;
 use std::env;
 
 use criterion::{Criterion, criterion_group, criterion_main};
+use rand_pcg::Pcg64Mcg;
 use random_hand::{
     create_rng, random_full_flush_pure_hand_generator, random_half_flush_pure_hand_generator,
     random_non_simple_pure_hand_generator, random_pure_hand_generator,
@@ -30,9 +31,7 @@ fn num_hand_pool() -> usize {
         .unwrap_or(DEFAULT_NUM_HAND_POOL)
 }
 
-fn generate_hands(
-    mut generate_hand: impl FnMut(&mut rand_pcg::Pcg64Mcg) -> [u8; 34],
-) -> Vec<[u8; 34]> {
+fn generate_hands(mut generate_hand: impl FnMut(&mut Pcg64Mcg) -> [u8; 34]) -> Vec<[u8; 34]> {
     let mut rng = create_rng();
     (0..num_hand_pool())
         .map(|_| generate_hand(&mut rng))
