@@ -20,6 +20,11 @@ pub const BEFORE_DRAW: &[usize] = &[1, 4, 7, 10, 13];
 pub const AFTER_DRAW: &[usize] = &[2, 5, 8, 11, 14];
 
 #[inline]
+fn choose_hand_length(lengths: &[usize], rng: &mut Pcg64Mcg) -> usize {
+    *lengths.choose(rng).expect("hand lengths must not be empty")
+}
+
+#[inline]
 fn fill_hand(wall: &[u8], hand_length: usize) -> [u8; 34] {
     wall.iter()
         .take(hand_length)
@@ -29,12 +34,15 @@ fn fill_hand(wall: &[u8], hand_length: usize) -> [u8; 34] {
         })
 }
 
+/// # Panics
+///
+/// The returned closure panics when called if `lengths` is empty.
 pub fn random_pure_hand_generator(lengths: &[usize]) -> impl FnMut(&mut Pcg64Mcg) -> [u8; 34] {
     let mut wall: [u8; 136] = std::array::from_fn(|i| tile_from_index(i / 4));
 
     move |rng| {
         wall.shuffle(rng);
-        fill_hand(&wall, *lengths.choose(rng).unwrap())
+        fill_hand(&wall, choose_hand_length(lengths, rng))
     }
 }
 
@@ -52,7 +60,7 @@ pub fn random_half_flush_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [
     move |rng| {
         let wall = &mut walls[rng.random_range(0..3)];
         wall.shuffle(rng);
-        fill_hand(wall, *ALL_LENGTHS.choose(rng).unwrap())
+        fill_hand(wall, choose_hand_length(ALL_LENGTHS, rng))
     }
 }
 
@@ -63,7 +71,7 @@ pub fn random_full_flush_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [
     move |rng| {
         let wall = &mut walls[rng.random_range(0..3)];
         wall.shuffle(rng);
-        fill_hand(wall, *ALL_LENGTHS.choose(rng).unwrap())
+        fill_hand(wall, choose_hand_length(ALL_LENGTHS, rng))
     }
 }
 
@@ -73,6 +81,6 @@ pub fn random_non_simple_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [
 
     move |rng| {
         wall.shuffle(rng);
-        fill_hand(&wall, *ALL_LENGTHS.choose(rng).unwrap())
+        fill_hand(&wall, choose_hand_length(ALL_LENGTHS, rng))
     }
 }
