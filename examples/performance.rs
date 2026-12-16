@@ -12,7 +12,7 @@ use rand::{Rng, SeedableRng};
 use rand_pcg::Pcg64Mcg;
 use xiangting::{PlayerCount, calculate_replacement_number};
 
-fn create_rng() -> impl Rng {
+fn create_rng() -> Pcg64Mcg {
     Pcg64Mcg::seed_from_u64(42)
 }
 
@@ -36,13 +36,13 @@ fn fill_hand(wall: &[u8], hand_length: usize) -> [u8; 34] {
         })
 }
 
-fn generate_random_pure_hand(rng: &mut impl Rng) -> [u8; 34] {
+fn random_pure_hand_generator() -> impl FnMut(&mut Pcg64Mcg) -> [u8; 34] {
     let mut wall: [u8; 136] = std::array::from_fn(|i| tile_from_index(i / 4));
-    wall.shuffle(rng);
 
-    let hand_length = choose_hand_length(rng);
-
-    fill_hand(&wall, hand_length)
+    move |rng| {
+        wall.shuffle(rng);
+        fill_hand(&wall, choose_hand_length(rng))
+    }
 }
 
 fn main() {
@@ -64,17 +64,17 @@ fn main() {
     }
 
     let mut rng = create_rng();
-
-    let hands: Vec<_> = (0..num_hands)
-        .map(|_| generate_random_pure_hand(&mut rng))
-        .collect();
+    let mut generate_hand = random_pure_hand_generator();
+    let hands: Vec<_> = (0..num_hands).map(|_| generate_hand(&mut rng)).collect();
 
     println!("Running {num_hands} hands...");
 
     let start = Instant::now();
 
     for hand in hands {
-        let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+        let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four)
+            .unwrap()
+            .overall;
         black_box(replacement_number);
     }
 

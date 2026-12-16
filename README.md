@@ -2,16 +2,15 @@
 
 [![Crate](https://img.shields.io/crates/v/xiangting.svg)](https://crates.io/crates/xiangting)
 [![Minimum Supported Rust Version](https://img.shields.io/crates/msrv/xiangting)](https://crates.io/crates/xiangting)
-[![API](https://img.shields.io/badge/api-main-yellow.svg)](https://apricot-s.github.io/xiangting/xiangting)
 [![API](https://docs.rs/xiangting/badge.svg)](https://docs.rs/xiangting)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Apricot-S/xiangting)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/Apricot-S/xiangting)
 
 A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
 
 Documentation:
 
-- [API reference (main branch)](https://Apricot-S.github.io/xiangting/xiangting)
 - [API reference (docs.rs)](https://docs.rs/xiangting)
+- [Standard-hand algorithm](docs/algorithm.md)
 
 ## References
 
@@ -20,6 +19,7 @@ Documentation:
 - [【図解】向聴数計算アルゴリズム - 麻雀アルゴリズム](https://tomohxx.github.io/mahjong-algorithm-book/illustration/)
 - [Theoretical Background of Nyanten (Efficient Computation of Shanten/Deficiency Numbers) #麻雀 - Qiita](https://qiita.com/Cryolite/items/75d504c7489426806b87)
 - [A Fast and Space-Efficient Algorithm for Calculating Deficient Numbers (a.k.a. Shanten Numbers).pdf](https://www.slideshare.net/slideshow/a-fast-and-space-efficient-algorithm-for-calculating-deficient-numbers-a-k-a-shanten-numbers-pdf/269706674)
+- [2025年11月時点における世界最高速の向聴数計算アルゴリズムを開発・実装してしまった件について #麻雀 - Qiita](https://qiita.com/Cryolite/items/2650ce76ffac925d7876)
 
 ## Language Bindings
 
@@ -68,10 +68,15 @@ fn main() {
         2, 3, 0, 0, 0, 0, 0, // z
     ];
 
-    let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+    let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four)
+        .unwrap()
+        .overall;
     assert_eq!(replacement_number, 0u8);
 }
 ```
+
+All three functions return a `ByHandType<T>` on success. Use `.overall` for the minimum replacement number and, where applicable, the union of tiles across hand types tied for that minimum.
+Use `.standard`, `.qiduizi`, and `.shisanyao` for individual values. The latter two are `None` for hands with fewer than 13 concealed tiles.
 
 ### Necessary and Unnecessary Tiles
 
@@ -100,9 +105,13 @@ fn main() {
     ];
 
     let (replacement_number1, necessary_tiles) =
-        calculate_necessary_tiles(&hand, PlayerCount::Four).unwrap();
+        calculate_necessary_tiles(&hand, PlayerCount::Four)
+            .unwrap()
+            .overall;
     let (replacement_number2, unnecessary_tiles) =
-        calculate_unnecessary_tiles(&hand, PlayerCount::Four).unwrap();
+        calculate_unnecessary_tiles(&hand, PlayerCount::Four)
+            .unwrap()
+            .overall;
 
     assert_eq!(replacement_number1, 5);
     assert_eq!(replacement_number1, replacement_number2);
@@ -127,14 +136,22 @@ fn main() {
         4, 3, 2, 0, 0, 0, 0, // z
     ];
 
-    let (rn_4p, nt_4p) = calculate_necessary_tiles(&hand, PlayerCount::Four).unwrap();
-    let (_, ut_4p) = calculate_unnecessary_tiles(&hand, PlayerCount::Four).unwrap();
+    let (rn_4p, nt_4p) = calculate_necessary_tiles(&hand, PlayerCount::Four)
+        .unwrap()
+        .overall;
+    let (_, ut_4p) = calculate_unnecessary_tiles(&hand, PlayerCount::Four)
+        .unwrap()
+        .overall;
     assert_eq!(rn_4p, 2u8);
     assert_eq!(nt_4p, 0b0000000_000000000_000000000_000000110); // 23m
     assert_eq!(ut_4p, 0b0000001_000000000_000000000_000000000); // 1z
 
-    let (rn_3p, nt_3p) = calculate_necessary_tiles(&hand, PlayerCount::Three).unwrap();
-    let (_, ut_3p) = calculate_unnecessary_tiles(&hand, PlayerCount::Three).unwrap();
+    let (rn_3p, nt_3p) = calculate_necessary_tiles(&hand, PlayerCount::Three)
+        .unwrap()
+        .overall;
+    let (_, ut_3p) = calculate_unnecessary_tiles(&hand, PlayerCount::Three)
+        .unwrap()
+        .overall;
     assert_eq!(rn_3p, 3u8);
     assert_eq!(nt_3p, 0b1111100_111111111_111111111_100000000); // 9m123456789p123456789s34567z
     assert_eq!(ut_3p, 0b0000001_000000000_000000000_000000001); // 1m1z
@@ -143,8 +160,11 @@ fn main() {
 
 ## Build tables and maps (For developers only)
 
+The generated tables are embedded in the published Rust sources. Users do not
+need to run a generator or download data when building this crate.
+
 ```sh
-xiangting$ scripts/build_table.sh && scripts/build_map.sh
+xiangting$ scripts/build/table.sh && scripts/build/map.sh && scripts/build/merge_table.sh
 ```
 
 ## License

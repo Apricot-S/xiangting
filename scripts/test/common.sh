@@ -2,14 +2,24 @@
 
 run_verify_test() {
     if [ "$#" -ne 4 ]; then
-        echo "Usage: $0 <01|02|04|05|07|08|10|11|13|14> <NUM_THREADS>"
+        echo "Usage: $0 <4p|3p> <01|02|04|05|07|08|10|11|13|14> <NUM_THREADS>"
         return 1
     fi
 
-    local test_target="$1"
-    local test_name="$2"
+    local test_name="$1"
+    local game="$2"
     local tile_count="$3"
     local num_threads="$4"
+
+    local suffix
+    case "$game" in
+        4p) suffix="" ;;
+        3p) suffix="_3p" ;;
+        *)
+            echo "Error: GAME must be 4p or 3p."
+            return 1
+            ;;
+    esac
 
     if ! [[ "$num_threads" =~ ^[1-9][0-9]*$ ]]; then
         echo "Error: NUM_THREADS must be a positive integer."
@@ -27,6 +37,6 @@ run_verify_test() {
     fi
 
     NUM_THREADS="$num_threads" \
-    cargo test --release --features correctness --test "$test_target" \
-        "${test_name}_${tile_count}" -- --ignored --exact
+    cargo test --release --features correctness --test "correctness${suffix}" \
+        "${test_name}${suffix}_${tile_count}" -- --ignored --exact
 }
