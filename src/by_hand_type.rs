@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use crate::TileFlags;
+use crate::tile::TileFlags;
 
 /// Overall and per-hand-type values for a single hand.
 ///

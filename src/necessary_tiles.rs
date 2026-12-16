@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use super::ByHandType;
+use super::by_hand_type::ByHandType;
 use super::qiduizi;
 use super::shisanyao;
 use super::standard;
