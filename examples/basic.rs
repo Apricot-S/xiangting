@@ -13,6 +13,8 @@ fn main() {
         2, 3, 0, 0, 0, 0, 0, // z
     ];
 
-    let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four).unwrap();
+    let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four)
+        .unwrap()
+        .overall;
     assert_eq!(replacement_number, 0u8);
 }

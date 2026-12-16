@@ -10,8 +10,8 @@
 //! # Example
 //!
 //! ```
-//! # use xiangting::{PlayerCount, calculate_replacement_number};
 //! # use xiangting::BingpaiError;
+//! # use xiangting::{PlayerCount, calculate_replacement_number};
 //! # fn main() -> Result<(), BingpaiError> {
 //! // 123m456p789s11222z
 //! let hand: [u8; 34] = [
@@ -21,7 +21,7 @@
 //!     2, 3, 0, 0, 0, 0, 0, // z
 //! ];
 //!
-//! let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four)?;
+//! let replacement_number = calculate_replacement_number(&hand, PlayerCount::Four)?.overall;
 //! assert_eq!(replacement_number, 0u8);
 //! # Ok(())
 //! # }
@@ -32,6 +32,8 @@ extern crate alloc;
 
 #[cfg(not(feature = "build-map"))]
 mod bingpai;
+#[cfg(not(feature = "build-map"))]
+mod by_hand_type;
 #[cfg(not(feature = "build-map"))]
 mod config;
 #[cfg(not(feature = "build-map"))]
@@ -54,6 +56,8 @@ mod test_utils;
 
 #[cfg(not(feature = "build-map"))]
 pub use bingpai::BingpaiError;
+#[cfg(not(feature = "build-map"))]
+pub use by_hand_type::ByHandType;
 #[cfg(not(feature = "build-map"))]
 pub use config::PlayerCount;
 #[cfg(not(feature = "build-map"))]

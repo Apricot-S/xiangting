@@ -8,9 +8,7 @@ use crate::tile::TileFlags;
 pub(in super::super) fn calculate_necessary_tiles<R: PlayerRule>(
     bingpai: &Bingpai<R>,
 ) -> (u8, TileFlags) {
-    if bingpai.num_required_bingpai_mianzi() < 4 {
-        return (u8::MAX, 0);
-    }
+    debug_assert!(bingpai.num_required_bingpai_mianzi() >= 4);
 
     let (num_duizi, num_kinds, waits, wait_candidates) = bingpai
         .tile_counts()
@@ -105,13 +103,13 @@ mod tests {
         assert_eq!(necessary_tiles, TileFlags::from_code(""));
     }
 
+    #[cfg(debug_assertions)]
     #[test]
+    #[should_panic(expected = "bingpai.num_required_bingpai_mianzi() >= 4")]
     fn calculate_necessary_tiles_incomplete_hand() {
         let tile_counts = TileCounts::from_code("1188m55s1122z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
-        assert_eq!(replacement_number, u8::MAX);
-        assert_eq!(necessary_tiles, TileFlags::from_code(""));
+        calculate_necessary_tiles(&bingpai);
     }
 
     #[test]

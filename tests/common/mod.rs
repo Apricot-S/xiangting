@@ -89,7 +89,9 @@ impl VerificationTarget for ReplacementNumber {
     }
 
     fn xiangting(hand: &TileCounts, player_count: PlayerCount) -> VerificationResult {
-        let replacement_number = calculate_replacement_number(hand, player_count).unwrap();
+        let replacement_number = calculate_replacement_number(hand, player_count)
+            .unwrap()
+            .overall;
 
         VerificationResult {
             replacement_number: i8::try_from(replacement_number)
@@ -121,8 +123,9 @@ impl VerificationTarget for NecessaryTiles {
     }
 
     fn xiangting(hand: &TileCounts, player_count: PlayerCount) -> VerificationResult {
-        let (replacement_number, necessary_tiles) =
-            calculate_necessary_tiles(hand, player_count).unwrap();
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(hand, player_count)
+            .unwrap()
+            .overall;
 
         VerificationResult {
             replacement_number: i8::try_from(replacement_number)
@@ -156,7 +159,9 @@ impl VerificationTarget for UnnecessaryTiles {
 
     fn xiangting(hand: &TileCounts, player_count: PlayerCount) -> VerificationResult {
         let (replacement_number, unnecessary_tiles) =
-            calculate_unnecessary_tiles(hand, player_count).unwrap();
+            calculate_unnecessary_tiles(hand, player_count)
+                .unwrap()
+                .overall;
 
         VerificationResult {
             replacement_number: i8::try_from(replacement_number)
