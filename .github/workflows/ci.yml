@@ -44,16 +44,16 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Clippy (default)
-        run: cargo lint
+        run: cargo lint --locked
 
       - name: Clippy (build-map library)
-        run: cargo clippy -p xiangting --lib --features build-map
+        run: cargo clippy --locked -p xiangting --lib --features build-map
 
       - name: Clippy (build-map xtask)
-        run: cargo clippy -p xtask --all-targets --features build-map
+        run: cargo clippy --locked -p xtask --all-targets --features build-map
 
       - name: Clippy (correctness tests)
-        run: cargo clippy -p xiangting --tests --features correctness
+        run: cargo clippy --locked -p xiangting --tests --features correctness
 
   build:
     runs-on: ubuntu-latest
@@ -69,13 +69,13 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build
-        run: cargo build --verbose
+        run: cargo build --locked --verbose
 
       - name: Test
-        run: cargo test --verbose
+        run: cargo test --locked --verbose
 
       - name: Test generated tables
-        run: cargo test -p xtask
+        run: cargo test --locked -p xtask
 
   generated:
     name: Generated files
@@ -118,7 +118,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Check with MSRV
-        run: cargo check --verbose
+        run: cargo check --locked --verbose
 
   minimal:
     name: Minimal versions
@@ -154,7 +154,7 @@ jobs:
           persist-credentials: false
 
       - name: Run doc
-        run: cargo doc --no-deps
+        run: cargo doc --locked --no-deps
 
       - name: Deploy
         uses: actions/upload-pages-artifact@v5

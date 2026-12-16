@@ -2,4 +2,4 @@
 
 set -euo pipefail
 
-cargo run --release -p xtask -- build-merge-table src/standard/merge_table.rs
+cargo run --locked --release -p xtask -- build-merge-table src/standard/merge_table.rs

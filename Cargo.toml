@@ -29,12 +29,12 @@ unreadable_literal = "allow"
 workspace = true
 
 [dependencies]
-thiserror = { version = "2.0.17", default-features = false }
+thiserror = { version = "2.0.21", default-features = false }
 
 [dev-dependencies]
 criterion = "0.7.0"
-rand = "0.10.0"
-rand_pcg = "0.10.0"
+rand = "0.10.5"
+rand_pcg = "0.10.3"
 shanten-dp = "0.3.2"
 
 [features]
