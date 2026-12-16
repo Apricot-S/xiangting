@@ -10,8 +10,8 @@
 //! # Example
 //!
 //! ```
-//! # use xiangting::{PlayerCount, calculate_replacement_number};
 //! # use xiangting::BingpaiError;
+//! # use xiangting::{PlayerCount, calculate_replacement_number};
 //! # fn main() -> Result<(), BingpaiError> {
 //! // 123m456p789s11222z
 //! let hand: [u8; 34] = [

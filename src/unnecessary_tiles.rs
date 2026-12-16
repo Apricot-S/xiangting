@@ -26,8 +26,8 @@ use crate::tile::{TileCounts, TileFlags};
 /// # Examples
 ///
 /// ```
-/// # use xiangting::{PlayerCount, calculate_unnecessary_tiles};
 /// # use xiangting::BingpaiError;
+/// # use xiangting::{PlayerCount, calculate_unnecessary_tiles};
 /// # fn main() -> Result<(), BingpaiError> {
 /// // 199m146779p12s246z
 /// let hand: [u8; 34] = [
@@ -48,8 +48,8 @@ use crate::tile::{TileCounts, TileFlags};
 /// In three-player mahjong, the tiles from 2m (二萬) to 8m (八萬) are not used.
 ///
 /// ```
-/// # use xiangting::{PlayerCount, calculate_unnecessary_tiles};
 /// # use xiangting::BingpaiError;
+/// # use xiangting::{PlayerCount, calculate_unnecessary_tiles};
 /// # fn main() -> Result<(), BingpaiError> {
 /// // 1111m111122233z
 /// let hand: [u8; 34] = [
