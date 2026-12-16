@@ -101,21 +101,45 @@ mod tests {
     fn calculate_replacement_number_ok_standard_tenpai() {
         let bingpai = TileCounts::from_code("123m456p789s1122z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert_eq!(replacement_number.unwrap().overall, 1);
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 1,
+                qiduizi: Some(5),
+                shisanyao: Some(9),
+            }
+        );
     }
 
     #[test]
     fn calculate_replacement_number_ok_qiduizi_tenpai() {
         let bingpai = TileCounts::from_code("1188m288p55s1177z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert_eq!(replacement_number.unwrap().overall, 1);
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 4,
+                qiduizi: Some(1),
+                shisanyao: Some(10),
+            }
+        );
     }
 
     #[test]
     fn calculate_replacement_number_ok_shisanyao_tenpai() {
         let bingpai = TileCounts::from_code("19m19p19s1234567z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert_eq!(replacement_number.unwrap().overall, 1);
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 9,
+                qiduizi: Some(7),
+                shisanyao: Some(1),
+            }
+        );
     }
 
     #[test]
@@ -176,21 +200,45 @@ mod tests {
     fn calculate_replacement_number_3_player_ok_standard_tenpai() {
         let bingpai = TileCounts::from_code("111m456p789s1122z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Three);
-        assert_eq!(replacement_number.unwrap().overall, 1);
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 1,
+                qiduizi: Some(4),
+                shisanyao: Some(9),
+            }
+        );
     }
 
     #[test]
     fn calculate_replacement_number_3_player_ok_qiduizi_tenpai() {
         let bingpai = TileCounts::from_code("1199m288p55s1177z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Three);
-        assert_eq!(replacement_number.unwrap().overall, 1);
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 4,
+                qiduizi: Some(1),
+                shisanyao: Some(9),
+            }
+        );
     }
 
     #[test]
     fn calculate_replacement_number_3_player_ok_shisanyao_tenpai() {
         let bingpai = TileCounts::from_code("19m19p19s1234567z");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Three);
-        assert_eq!(replacement_number.unwrap().overall, 1);
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 9,
+                qiduizi: Some(7),
+                shisanyao: Some(1),
+            }
+        );
     }
 
     #[test]
