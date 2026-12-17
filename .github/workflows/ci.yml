@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 jobs:
-  fmt:
+  prek:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,9 +28,12 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
+          components: rustfmt
 
-      - name: Format check
-        run: cargo fmt -- --check
+      - name: Run prek
+        uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
+        with:
+          prek-version: "0.6.x"
 
   clippy:
     runs-on: ubuntu-latest
