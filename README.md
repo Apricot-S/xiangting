@@ -83,11 +83,13 @@ Use `.standard`, `.qiduizi`, and `.shisanyao` for individual values. The latter 
 It is also possible to calculate necessary or unnecessary tiles together with the replacement number.
 
 - Necessary tiles
+
   - Tiles needed to win with the minimum number of replacements
   - Tiles that reduce the replacement number when drawn
   - In Japanese, these are referred to as *有効牌 (yūkōhai)* or *受け入れ (ukeire)*
 
 - Unnecessary tiles
+
   - Tiles not needed to win with the minimum number of replacements
   - Tiles that can be discarded without changing the replacement number
   - In Japanese, these are referred to as *不要牌 (fuyōhai)* or *余剰牌 (yojōhai)*
