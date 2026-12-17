@@ -156,14 +156,30 @@ mod tests {
     fn calculate_replacement_number_ok_bingpai_1_tile() {
         let bingpai = TileCounts::from_code("1m");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert!(replacement_number.is_ok());
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 1,
+                qiduizi: None,
+                shisanyao: None,
+            }
+        );
     }
 
     #[test]
     fn calculate_replacement_number_ok_bingpai_2_tiles() {
         let bingpai = TileCounts::from_code("2p3s");
         let replacement_number = calculate_replacement_number(&bingpai, PlayerCount::Four);
-        assert!(replacement_number.is_ok());
+        assert_eq!(
+            replacement_number.unwrap(),
+            ByHandType {
+                overall: 1,
+                standard: 1,
+                qiduizi: None,
+                shisanyao: None,
+            }
+        );
     }
 
     #[test]

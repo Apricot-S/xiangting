@@ -650,7 +650,7 @@ dependencies = [
 
 [[package]]
 name = "xiangting"
-version = "7.0.0-beta.1"
+version = "7.0.0"
 dependencies = [
  "criterion",
  "rand",

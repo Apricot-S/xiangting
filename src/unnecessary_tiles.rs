@@ -161,14 +161,30 @@ mod tests {
     fn calculate_unnecessary_tiles_ok_bingpai_1_tile() {
         let bingpai = TileCounts::from_code("1m");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Four);
-        assert!(ret.is_ok());
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("")),
+                standard: (1, TileFlags::from_code("")),
+                qiduizi: None,
+                shisanyao: None,
+            }
+        );
     }
 
     #[test]
     fn calculate_unnecessary_tiles_ok_bingpai_2_tiles() {
         let bingpai = TileCounts::from_code("2p3s");
         let ret = calculate_unnecessary_tiles(&bingpai, PlayerCount::Four);
-        assert!(ret.is_ok());
+        assert_eq!(
+            ret.unwrap(),
+            ByHandType {
+                overall: (1, TileFlags::from_code("2p3s")),
+                standard: (1, TileFlags::from_code("2p3s")),
+                qiduizi: None,
+                shisanyao: None,
+            }
+        );
     }
 
     #[test]
