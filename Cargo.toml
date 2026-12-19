@@ -35,7 +35,7 @@ thiserror = { version = "2.0.21", default-features = false }
 criterion = "0.7.0"
 rand = "0.10.5"
 rand_pcg = "0.10.3"
-shanten-dp = "0.3.2"
+shanten-dp = "0.3.3"
 
 [features]
 build-map = []
