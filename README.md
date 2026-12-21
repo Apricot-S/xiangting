@@ -5,7 +5,7 @@
 [![API](https://docs.rs/xiangting/badge.svg)](https://docs.rs/xiangting)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/Apricot-S/xiangting)
 
-A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
+A high-performance Rust library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
 
 Documentation:
 
