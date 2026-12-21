@@ -1,6 +1,6 @@
 [package]
 name = "xiangting"
-description = "A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数)."
+description = "A high-performance Rust library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数)."
 version = "7.0.1"
 authors = ["Apricot S."]
 edition = "2024"

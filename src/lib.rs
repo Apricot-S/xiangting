@@ -5,7 +5,7 @@
 #![no_std]
 #![warn(missing_docs)]
 
-//! A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
+//! A high-performance Rust library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
 //!
 //! # Example
 //!
