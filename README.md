@@ -12,6 +12,19 @@ Documentation:
 - [API reference (docs.rs)](https://docs.rs/xiangting)
 - [Standard-hand algorithm](docs/algorithm.md)
 
+## Performance
+
+Time per random four-player hand, in nanoseconds. Each speedup is relative to the baseline in the same row.
+Measurements are pending.
+
+| Calculation        | xiangting | Baseline                               | Baseline time |   Speedup |
+| ------------------ | --------: | -------------------------------------- | ------------: | --------: |
+| Replacement number |     XXX.X | shanten-dp                             |         XXX.X | **XX.X×** |
+| Necessary tiles    |     XXX.X | xiangting, adding one tile at a time   |         XXX.X | **XX.X×** |
+| Unnecessary tiles  |     XXX.X | xiangting, removing one tile at a time |         XXX.X | **XX.X×** |
+
+[Benchmark methods, hand sizes, and results](docs/benchmarks.md)
+
 ## References
 
 - [[麻雀]シャンテン数計算アルゴリズム #C++ - Qiita](https://qiita.com/tomohxx/items/75b5f771285e1334c0a5)
