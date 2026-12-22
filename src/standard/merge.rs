@@ -65,11 +65,13 @@ impl MergeContext {
         let melds = usize::from(hand.num_required_bingpai_mianzi());
         let (hm, final_row, number) = if R::IS_THREE_PLAYER {
             let hm = hash_19m(&counts[..9]);
-            let row = zsp * WANZI_19_WIDTH + usize::from(WANZI_19_PATTERN_MAP[hm]);
+            let im = usize::from(WANZI_19_PATTERN_MAP[hm]);
+            let row = zsp * WANZI_19_WIDTH + im;
             (hm, row, REPLACEMENT_NUMBERS_THREE[row][melds])
         } else {
             let hm = hash_shupai(&counts[..9]);
-            let row = zsp * SHUPAI_WIDTH + usize::from(SHUPAI_PATTERN_MAP[hm]);
+            let im = usize::from(SHUPAI_PATTERN_MAP[hm]);
+            let row = zsp * SHUPAI_WIDTH + im;
             (hm, row, REPLACEMENT_NUMBERS_FOUR[row][melds])
         };
 
