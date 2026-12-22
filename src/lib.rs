@@ -47,6 +47,8 @@ mod shisanyao;
 #[cfg(not(feature = "build-map"))]
 mod standard;
 #[cfg(not(feature = "build-map"))]
+mod swar;
+#[cfg(not(feature = "build-map"))]
 mod tile;
 #[cfg(not(feature = "build-map"))]
 mod tile_count_masks;

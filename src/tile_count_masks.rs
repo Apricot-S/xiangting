@@ -3,14 +3,11 @@
 // This file is part of https://github.com/Apricot-S/xiangting
 
 use crate::bingpai::{Bingpai, PlayerRule};
+use crate::swar::{BYTE_HIGH_BIT, HIGH_BITS_MASK, TOP_BYTE_SHIFT};
 use crate::tile::{TileCounts, TileFlags};
 
 const ALL_FOUR_PLAYER_TILES: TileFlags = (1u64 << 34) - 1;
 const ALL_THREE_PLAYER_TILES: TileFlags = ALL_FOUR_PLAYER_TILES & !0b11111110;
-
-const BYTE_HIGH_BIT: u8 = 1 << 7;
-const HIGH_BITS_MASK: u64 = u64::from_le_bytes([BYTE_HIGH_BIT; 8]);
-const TOP_BYTE_SHIFT: u32 = u64::BITS - u8::BITS;
 
 // The term for k = 7-j shifts bit 8*j+7 by 7*k to bit 56+j,
 // packing the high bits of all eight bytes into the top byte.
