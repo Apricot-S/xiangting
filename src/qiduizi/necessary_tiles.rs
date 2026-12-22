@@ -2,35 +2,18 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use crate::bingpai::{Bingpai, PlayerRule};
 use crate::tile::TileFlags;
+use crate::tile_count_masks::TileCountMasks;
 
-pub(in super::super) fn calculate_necessary_tiles<R: PlayerRule>(
-    bingpai: &Bingpai<R>,
-) -> (u8, TileFlags) {
-    debug_assert!(bingpai.num_required_bingpai_mianzi() >= 4);
-
-    let (num_duizi, num_kinds, waits, wait_candidates) = bingpai
-        .tile_counts()
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| !R::IS_THREE_PLAYER || !matches!(i, 1..=7))
-        .fold(
-            (0, 0, 0u64, 0u64),
-            |(num_duizi, num_kinds, waits, wait_candidates), (i, &count)| match count {
-                0 => (num_duizi, num_kinds, waits, wait_candidates | (1 << i)),
-                1 => (num_duizi, num_kinds + 1, waits | (1 << i), wait_candidates),
-                2..=4 => (num_duizi + 1, num_kinds + 1, waits, wait_candidates),
-                _ => unreachable!("tile {i} count must be 4 or less but was {count}"),
-            },
-        );
-
+pub(in super::super) fn calculate_necessary_tiles(masks: &TileCountMasks) -> (u8, TileFlags) {
+    let num_kinds = u8::try_from(masks.present.count_ones()).unwrap();
+    let num_duizi = u8::try_from(masks.at_least_two.count_ones()).unwrap();
     let replacement_number = 7 - num_duizi + 7u8.saturating_sub(num_kinds);
 
     let necessary_tiles = if num_kinds < 7 {
-        waits | wait_candidates
+        masks.allowed & !masks.at_least_two
     } else {
-        waits
+        masks.present & !masks.at_least_two
     };
 
     (replacement_number, necessary_tiles)
@@ -39,7 +22,7 @@ pub(in super::super) fn calculate_necessary_tiles<R: PlayerRule>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::bingpai::{FourPlayer, ThreePlayer};
+    use crate::bingpai::{Bingpai, FourPlayer, ThreePlayer};
     use crate::test_utils::FromTileCode;
     use crate::tile::{TileCounts, TileFlags};
 
@@ -47,7 +30,8 @@ mod tests {
     fn calculate_necessary_tiles_without_pair() {
         let tile_counts = TileCounts::from_code("19m19p19s1234567z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&masks);
         assert_eq!(replacement_number, 7);
         assert_eq!(necessary_tiles, TileFlags::from_code("19m19p19s1234567z"));
     }
@@ -56,7 +40,8 @@ mod tests {
     fn calculate_necessary_tiles_with_quadruple() {
         let tile_counts = TileCounts::from_code("1188m288p55s1111z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&masks);
         assert_eq!(replacement_number, 3);
         assert_eq!(
             necessary_tiles,
@@ -68,7 +53,8 @@ mod tests {
     fn calculate_necessary_tiles_with_triplet() {
         let tile_counts = TileCounts::from_code("1188m2388p55s111z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&masks);
         assert_eq!(replacement_number, 2);
         assert_eq!(necessary_tiles, TileFlags::from_code("23p"));
     }
@@ -77,7 +63,8 @@ mod tests {
     fn calculate_necessary_tiles_with_2_triplets() {
         let tile_counts = TileCounts::from_code("1188m288p555s111z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&masks);
         assert_eq!(replacement_number, 3);
         assert_eq!(
             necessary_tiles,
@@ -89,7 +76,8 @@ mod tests {
     fn calculate_necessary_tiles_tenpai() {
         let tile_counts = TileCounts::from_code("1188m288p55s1177z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&masks);
         assert_eq!(replacement_number, 1);
         assert_eq!(necessary_tiles, TileFlags::from_code("2p"));
     }
@@ -98,7 +86,8 @@ mod tests {
     fn calculate_necessary_tiles_win() {
         let tile_counts = TileCounts::from_code("1188m2288p55s1177z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&masks);
         assert_eq!(replacement_number, 0);
         assert_eq!(necessary_tiles, TileFlags::from_code(""));
     }
@@ -109,14 +98,16 @@ mod tests {
     fn calculate_necessary_tiles_incomplete_hand() {
         let tile_counts = TileCounts::from_code("1188m55s1122z");
         let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        calculate_necessary_tiles(&masks);
     }
 
     #[test]
     fn calculate_necessary_tiles_3p_with_quadruple() {
         let tile_counts = TileCounts::from_code("288p5599s111122z");
         let bingpai = Bingpai::<ThreePlayer>::new(&tile_counts).unwrap();
-        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&bingpai);
+        let masks = TileCountMasks::new(&bingpai);
+        let (replacement_number, necessary_tiles) = calculate_necessary_tiles(&masks);
         assert_eq!(replacement_number, 3);
         assert_eq!(
             necessary_tiles,
