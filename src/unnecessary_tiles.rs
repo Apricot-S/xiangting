@@ -9,6 +9,7 @@ use super::standard;
 use crate::bingpai::{Bingpai, BingpaiError, FourPlayer, PlayerRule, ThreePlayer};
 use crate::config::PlayerCount;
 use crate::tile::{TileCounts, TileFlags};
+use crate::tile_count_masks::TileCountMasks;
 
 /// Calculates the replacement number (= xiàngtīng number + 1) and unnecessary tiles for a given hand.
 ///
@@ -92,10 +93,11 @@ fn calculate_for<R: PlayerRule>(
         return Ok(ByHandType::standard_only(standard));
     }
 
+    let masks = TileCountMasks::new(&bingpai);
     Ok(ByHandType::from_tiles(
         standard,
-        qiduizi::calculate_unnecessary_tiles(&bingpai),
-        shisanyao::calculate_unnecessary_tiles(&bingpai),
+        qiduizi::calculate_unnecessary_tiles(&masks),
+        shisanyao::calculate_unnecessary_tiles(&masks),
     ))
 }
 
