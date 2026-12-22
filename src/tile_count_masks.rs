@@ -8,6 +8,15 @@ use crate::tile::{TileCounts, TileFlags};
 const ALL_FOUR_PLAYER_TILES: TileFlags = (1u64 << 34) - 1;
 const ALL_THREE_PLAYER_TILES: TileFlags = ALL_FOUR_PLAYER_TILES & !0b11111110;
 
+const BYTE_HIGH_BIT: u8 = 1 << 7;
+const HIGH_BITS_MASK: u64 = u64::from_le_bytes([BYTE_HIGH_BIT; 8]);
+const TOP_BYTE_SHIFT: u32 = u64::BITS - u8::BITS;
+
+// The term for k = 7-j shifts bit 8*j+7 by 7*k to bit 56+j,
+// packing the high bits of all eight bytes into the top byte.
+const PACK_MULTIPLIER: u64 =
+    (1 << 0) | (1 << 7) | (1 << 14) | (1 << 21) | (1 << 28) | (1 << 35) | (1 << 42) | (1 << 49);
+
 /// Cumulative tile counts shared by seven pairs and thirteen orphans.
 pub(crate) struct TileCountMasks {
     pub(crate) allowed: TileFlags,
@@ -38,14 +47,12 @@ impl TileCountMasks {
 fn at_least(counts: &TileCounts, threshold: u8) -> TileFlags {
     // SWAR: validated counts are 0..=4, so adding the bias cannot carry
     // between bytes. Bit 7 of each byte is set iff count >= threshold.
-    let bias = u64::from_le_bytes([128 - threshold; 8]);
+    let bias = u64::from_le_bytes([BYTE_HIGH_BIT - threshold; 8]);
     let mut mask = 0;
     for i in [0, 8, 16, 24] {
         let word = u64::from_le_bytes(counts[i..i + 8].try_into().unwrap());
-        let high = (word + bias) & 0x8080_8080_8080_8080;
-        // The multiplier has bits at 7*k for k = 0..7. Its term for
-        // k = 7-j moves bit 8*j+7 to bit 56+j, packing the top byte.
-        let packed = high.wrapping_mul(0x0002_0408_1020_4081) >> 56;
+        let high = (word + bias) & HIGH_BITS_MASK;
+        let packed = high.wrapping_mul(PACK_MULTIPLIER) >> TOP_BYTE_SHIFT;
         mask |= packed << i;
     }
     mask | (u64::from(counts[32] >= threshold) << 32) | (u64::from(counts[33] >= threshold) << 33)
