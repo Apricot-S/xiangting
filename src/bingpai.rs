@@ -170,13 +170,17 @@ mod tests {
     }
 
     #[test]
-    fn maximum_total_and_error_priority() {
-        let mut counts = [4; 34];
+    fn reports_maximum_total_without_overflow() {
+        let counts = [4; 34];
         assert!(matches!(
             validate_tile_counts(&counts),
             Err(BingpaiError::TooManyTiles(136))
         ));
+    }
 
+    #[test]
+    fn reports_first_tile_exceeding_copy_limit() {
+        let mut counts = [0; 34];
         counts[7] = u8::MAX;
         counts[8] = 5;
         counts[33] = 6;
@@ -187,6 +191,13 @@ mod tests {
                 count: 255
             })
         ));
+    }
+
+    #[test]
+    fn three_player_invalid_tile_takes_priority_over_copy_limit() {
+        let mut counts = [0; 34];
+        counts[0] = 5;
+        counts[1] = 1;
         assert!(matches!(
             Bingpai::<ThreePlayer>::new(&counts),
             Err(BingpaiError::InvalidTileForThreePlayer(1))
