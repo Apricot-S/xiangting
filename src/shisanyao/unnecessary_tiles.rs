@@ -2,16 +2,16 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use super::common::YAOJIUPAI;
+use super::common::YAOJIUPAI_MASKS;
 use crate::tile::TileFlags;
 use crate::tile_count_masks::TileCountMasks;
 
 pub(in super::super) fn calculate_unnecessary_tiles(masks: &TileCountMasks) -> (u8, TileFlags) {
-    let num_kinds = u8::try_from((masks.present & YAOJIUPAI).count_ones()).unwrap();
-    let pairs = masks.at_least_two & YAOJIUPAI;
+    let num_kinds = u8::try_from((masks.present & YAOJIUPAI_MASKS).count_ones()).unwrap();
+    let pairs = masks.at_least_two & YAOJIUPAI_MASKS;
     let replacement_number = 14 - num_kinds - u8::from(pairs != 0);
 
-    let mut unnecessary_tiles = (masks.present & !YAOJIUPAI) | masks.at_least_three;
+    let mut unnecessary_tiles = (masks.present & !YAOJIUPAI_MASKS) | masks.at_least_three;
     if pairs.count_ones() >= 2 {
         unnecessary_tiles |= pairs;
     }
