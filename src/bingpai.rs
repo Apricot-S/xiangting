@@ -173,7 +173,7 @@ mod tests {
     fn reports_maximum_total_without_overflow() {
         let counts = [4; 34];
         assert!(matches!(
-            validate_tile_counts(&counts),
+            Bingpai::<FourPlayer>::new(&counts),
             Err(BingpaiError::TooManyTiles(136))
         ));
     }
@@ -185,7 +185,7 @@ mod tests {
         counts[8] = 5;
         counts[33] = 6;
         assert!(matches!(
-            validate_tile_counts(&counts),
+            Bingpai::<FourPlayer>::new(&counts),
             Err(BingpaiError::TooManyCopies {
                 tile: 7,
                 count: 255
