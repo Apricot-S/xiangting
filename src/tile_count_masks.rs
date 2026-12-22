@@ -14,8 +14,15 @@ const TOP_BYTE_SHIFT: u32 = u64::BITS - u8::BITS;
 
 // The term for k = 7-j shifts bit 8*j+7 by 7*k to bit 56+j,
 // packing the high bits of all eight bytes into the top byte.
-const PACK_MULTIPLIER: u64 =
-    (1 << 0) | (1 << 7) | (1 << 14) | (1 << 21) | (1 << 28) | (1 << 35) | (1 << 42) | (1 << 49);
+const PACK_MULTIPLIER: u64 = {
+    let mut multiplier = 0;
+    let mut k = 0;
+    while k < 8 {
+        multiplier |= 1 << (7 * k);
+        k += 1;
+    }
+    multiplier
+};
 
 /// Cumulative tile counts shared by seven pairs and thirteen orphans.
 pub(crate) struct TileCountMasks {
