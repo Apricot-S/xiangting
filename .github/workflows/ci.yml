@@ -34,7 +34,8 @@ jobs:
         uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with:
           prek-version: "0.6.x"
-          extra-args: --all-files --skip actionlint --skip zizmor
+        env:
+          PREK_SKIP: actionlint,zizmor
 
   clippy:
     runs-on: ubuntu-latest
