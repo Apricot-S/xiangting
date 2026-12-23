@@ -12,12 +12,13 @@ mod replacement_number;
 mod shupai_map;
 mod shupai_table;
 mod unnecessary_tiles;
-#[cfg(test)]
-mod unpack;
 mod wanzi_19_map;
 mod wanzi_19_table;
 mod zipai_map;
 mod zipai_table;
+
+#[cfg(test)]
+mod unpack;
 
 pub(super) use necessary_tiles::calculate_necessary_tiles;
 pub(super) use replacement_number::calculate_replacement_number;
