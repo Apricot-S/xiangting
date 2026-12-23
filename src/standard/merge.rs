@@ -15,7 +15,7 @@ use crate::bingpai::{Bingpai, PlayerRule};
 /// Bit `melds + 5 * pair` represents one state, counting from bit 0 (least significant).
 /// For example, if only (1 meld, 0 pairs) and (0 melds, 1 pair) are optimal,
 /// bits 1 and 5 are set: `(1 << 1) | (1 << 5) == 0b00001_00010`.
-type StateSet = u16;
+pub(super) type StateSet = u16;
 
 // Low and high halves hold the left and right child state sets.
 fn split(states: u32) -> (StateSet, StateSet) {
@@ -99,6 +99,7 @@ impl MergeContext {
     }
 }
 
+#[cfg(test)]
 pub(super) fn union_masks(masks: &[u16; 10], mut needed: StateSet) -> u16 {
     let mut result = 0;
     while needed != 0 {
