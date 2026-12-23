@@ -75,4 +75,10 @@ pub use unnecessary_tiles::calculate_unnecessary_tiles;
 
 #[cfg(feature = "build-map")]
 #[doc(hidden)]
-pub mod standard;
+pub mod standard {
+    pub mod core;
+    pub mod hash;
+    pub mod shupai_table;
+    pub mod wanzi_19_table;
+    pub mod zipai_table;
+}
