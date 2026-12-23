@@ -7,23 +7,19 @@ use super::merge::StateSet;
 
 const TILE_MASK: u32 = (1 << 9) - 1;
 
-// Expand each of the three state bits to a full 9-bit tile mask.
-const SELECT_MASKS: [u32; 8] = {
-    let mut masks = [0; 8];
-    let mut states = 0;
-    while states < masks.len() {
-        let mut i = 0;
-        while i < 3 {
-            if states & (1 << i) != 0 {
-                masks[states] |= TILE_MASK << (9 * i);
-            }
-            i += 1;
-        }
-        states += 1;
-    }
-    masks
-};
+// Map each 3-bit state selection to a 27-bit mask with 9 bits per state.
+const SELECT_MASKS: [u32; 8] = [
+    0b000000000_000000000_000000000, // 000
+    0b000000000_000000000_111111111, // 001
+    0b000000000_111111111_000000000, // 010
+    0b000000000_111111111_111111111, // 011
+    0b111111111_000000000_000000000, // 100
+    0b111111111_000000000_111111111, // 101
+    0b111111111_111111111_000000000, // 110
+    0b111111111_111111111_111111111, // 111
+];
 
+// Keep only the packed tile masks selected by the low three bits of `states`.
 #[inline]
 fn select(word: u32, states: StateSet) -> u32 {
     word & SELECT_MASKS[usize::from(states & 0b111)]
