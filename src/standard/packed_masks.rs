@@ -29,6 +29,8 @@ fn select(word: u32, states: StateSet) -> u32 {
     word & SELECT_MASKS[usize::from(states & 0b111)]
 }
 
+// `selected` contains three packed 9-bit tile masks.
+// Fold them into a single set of tile flags for one suit.
 #[inline]
 fn fold_masks(selected: u32) -> u16 {
     let union = selected | (selected >> 9) | (selected >> 18);
