@@ -13,6 +13,8 @@ mod merge_table;
 #[cfg(not(feature = "build-map"))]
 mod necessary_tiles;
 #[cfg(not(feature = "build-map"))]
+mod packed_masks;
+#[cfg(not(feature = "build-map"))]
 mod replacement_number;
 #[cfg(not(feature = "build-map"))]
 mod shupai_map;
@@ -20,7 +22,7 @@ mod shupai_map;
 mod shupai_table;
 #[cfg(not(feature = "build-map"))]
 mod unnecessary_tiles;
-#[cfg(not(feature = "build-map"))]
+#[cfg(all(test, not(feature = "build-map")))]
 mod unpack;
 #[cfg(not(feature = "build-map"))]
 mod wanzi_19_map;
