@@ -7,7 +7,9 @@ mod random_hand;
 
 use std::env;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use criterion::{
+    BenchmarkGroup, Criterion, criterion_group, criterion_main, measurement::WallTime,
+};
 use rand_pcg::Pcg64Mcg;
 use random_hand::{
     AFTER_DRAW, ALL_LENGTHS, BEFORE_DRAW, create_rng, random_full_flush_pure_hand_generator,
@@ -86,55 +88,50 @@ fn shanten_number(c: &mut Criterion) {
     group.finish();
 }
 
-fn variant_shanten_number(c: &mut Criterion) {
-    let normal_hands = generate_hands(random_pure_hand_generator(ALL_LENGTHS));
-    let half_flush_hands = generate_hands(random_half_flush_pure_hand_generator());
-    let full_flush_hands = generate_hands(random_full_flush_pure_hand_generator());
-    let non_simple_hands = generate_hands(random_non_simple_pure_hand_generator());
+fn bench_variant(
+    group: &mut BenchmarkGroup<'_, WallTime>,
+    name: &str,
+    generate_hand: impl FnMut(&mut Pcg64Mcg) -> TileCounts,
+) {
+    let hands = generate_hands(generate_hand);
+    let mut index = 0;
 
+    group.bench_function(name, |b| {
+        b.iter(|| {
+            let hand = next_hand(&hands, &mut index);
+            calculate_replacement_number(hand, PlayerCount::Four)
+                .unwrap()
+                .overall
+        });
+    });
+}
+
+fn variant_shanten_number(c: &mut Criterion) {
     let mut group = c.benchmark_group("variant/shanten_number");
     group.sample_size(SAMPLE_SIZE);
     group.nresamples(NUM_RESAMPLE);
 
-    let mut index = 0;
-    group.bench_function("normal", |b| {
-        b.iter(|| {
-            let hand = next_hand(&normal_hands, &mut index);
-            calculate_replacement_number(hand, PlayerCount::Four)
-                .unwrap()
-                .overall
-        });
-    });
+    bench_variant(
+        &mut group,
+        "normal",
+        random_pure_hand_generator(ALL_LENGTHS),
+    );
+    bench_variant(
+        &mut group,
+        "half_flush",
+        random_half_flush_pure_hand_generator(),
+    );
+    bench_variant(
+        &mut group,
+        "full_flush",
+        random_full_flush_pure_hand_generator(),
+    );
+    bench_variant(
+        &mut group,
+        "non_simple",
+        random_non_simple_pure_hand_generator(),
+    );
 
-    let mut index = 0;
-    group.bench_function("half_flush", |b| {
-        b.iter(|| {
-            let hand = next_hand(&half_flush_hands, &mut index);
-            calculate_replacement_number(hand, PlayerCount::Four)
-                .unwrap()
-                .overall
-        });
-    });
-
-    let mut index = 0;
-    group.bench_function("full_flush", |b| {
-        b.iter(|| {
-            let hand = next_hand(&full_flush_hands, &mut index);
-            calculate_replacement_number(hand, PlayerCount::Four)
-                .unwrap()
-                .overall
-        });
-    });
-
-    let mut index = 0;
-    group.bench_function("non_simple", |b| {
-        b.iter(|| {
-            let hand = next_hand(&non_simple_hands, &mut index);
-            calculate_replacement_number(hand, PlayerCount::Four)
-                .unwrap()
-                .overall
-        });
-    });
     group.finish();
 }
 
