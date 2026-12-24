@@ -87,11 +87,11 @@ struct Backward {
 impl Backward {
     fn pack(&mut self, row: &[u32; 10]) -> u32 {
         let low = self.low.id(&row[..5]);
-        let middle = self.middle.id(&row[5..7]);
-        let high = self.high.id(&row[7..]);
-        assert!(low < 1 << 7 && middle < 1 << 5 && high < 1 << 11);
+        let middle = self.middle.id(&row[5..8]);
+        let high = self.high.id(&row[8..]);
+        assert!(low < 1 << 7 && middle < 1 << 8 && high < 1 << 10);
 
-        low | (middle << 7) | (high << 12)
+        low | (middle << 7) | (high << 15)
     }
 }
 

@@ -4,16 +4,16 @@
 
 use super::merge_table::{BACKWARD_HIGH, BACKWARD_LOW, BACKWARD_MIDDLE};
 
-// From least to most significant, the three IDs occupy 7, 5 and 11 bits.
-// They identify rows of precomputed unions for states 0..5, 5..7 and 7..10.
+// From least to most significant, the three IDs occupy 7, 8 and 10 bits.
+// They identify rows of precomputed unions for states 0..5, 5..8 and 8..10.
 #[inline]
 pub(super) fn backward(entry: u32, needed: u16) -> u32 {
     let low = (entry & 0x7f) as usize;
-    let middle = ((entry >> 7) & 0x1f) as usize;
-    let high = ((entry >> 12) & 0x7ff) as usize;
+    let middle = ((entry >> 7) & 0xff) as usize;
+    let high = ((entry >> 15) & 0x3ff) as usize;
 
     let mask = usize::from(needed);
     BACKWARD_LOW[(low << 5) | (mask & 0b11111)]
-        | BACKWARD_MIDDLE[(middle << 2) | ((mask >> 5) & 0b11)]
-        | BACKWARD_HIGH[(high << 3) | ((mask >> 7) & 0b111)]
+        | BACKWARD_MIDDLE[(middle << 3) | ((mask >> 5) & 0b111)]
+        | BACKWARD_HIGH[(high << 2) | ((mask >> 8) & 0b11)]
 }
