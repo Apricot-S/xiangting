@@ -43,9 +43,15 @@ a hand size uniformly from the corresponding row. Each result combines all sizes
 | Necessary tiles (before drawing)  | 1, 4, 7, 10, 13                  |
 | Unnecessary tiles (after drawing) | 2, 5, 8, 11, 14                  |
 
-The [benchmark](../benches/comparison.rs) generates each pool of 1,000,000 hands before timing,
-using `Pcg64Mcg` with seed 42. Both methods in each comparison cycle through the same pool.
-Criterion collects 10,000 samples per method and uses 100,000 bootstrap resamples.
+The [benchmark](../benches/comparison.rs) generates each pool of 10,000,000 hands before
+timing, using `Pcg64Mcg` with seed 42. Each method starts at the beginning of the same pool
+and advances one hand per iteration, wrapping around at the end. The position carries over
+from warm-up into measurement and across samples. Criterion chooses the iteration count
+for each method, so methods can start measurement at different positions and process
+different numbers of hands.
+
+Criterion collects 1,000 samples per method and uses 10,000 bootstrap resamples to
+estimate the 95% confidence intervals.
 
 ## Reproduction
 
