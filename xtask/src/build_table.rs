@@ -7,48 +7,40 @@ use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use std::process;
 
-// table[i][n]
-// i = 0, 1, ..., N - 1 (N = 9 or 7 or 2)
-// n = 0, 1, ..., 14
-type TableImpl<const N: usize> = [[u32; 15]; N];
-type ShupaiTableImpl = TableImpl<9>;
-type ZipaiTableImpl = TableImpl<7>;
-type Wanzi19TableImpl = TableImpl<2>;
-
-const INIT_SHUPAI_TABLE: ShupaiTableImpl = [[0; 15]; 9];
-const INIT_ZIPAI_TABLE: ZipaiTableImpl = [[0; 15]; 7];
-const INIT_WANZI_19_TABLE: Wanzi19TableImpl = [[0; 15]; 2];
-
-fn build_table<const N: usize>(i: usize, n: usize, table: &mut TableImpl<N>) -> u32 {
-    assert!([9, 7, 2].contains(&N));
-    assert!(i < N);
-    assert!(n <= 14);
-
-    if table[i][n] != 0 {
-        return table[i][n];
-    }
-
-    for c in 0..=4 {
-        if n + c > 14 {
-            break;
-        }
-
-        if (i + 1) < N {
-            table[i][n] += build_table(i + 1, n + c, table);
-        } else {
-            table[i][n] += 1;
+// suffixes[i][n] counts completions after tile i, with n tiles already used.
+// After the last tile there is exactly one completion: the empty suffix.
+fn suffix_counts<const N: usize>() -> [[u32; 15]; N] {
+    let mut suffixes = [[1; 15]; N];
+    for i in (0..N - 1).rev() {
+        for n in 0..=14 {
+            suffixes[i][n] = suffixes[i + 1][n..=(n + 4).min(14)].iter().sum();
         }
     }
-
-    table[i][n]
+    suffixes
 }
 
-fn dump_table<const N: usize>(table: &TableImpl<N>, table_path: &Path) -> io::Result<()> {
-    assert!([9, 7, 2].contains(&N));
+// Count hands skipped in lexicographic order by choosing these three counts.
+// The first tile is the least significant base-5 digit of the lookup key.
+fn block_rank(suffixes: &[[u32; 15]], mut n: usize, mut key: usize) -> u32 {
+    let mut rank = 0;
+    for row in suffixes {
+        let count = key % 5;
+        key /= 5;
+        if n + count > 14 {
+            return 0; // Unreachable for a validated hand.
+        }
+        rank += row[n..n + count].iter().sum::<u32>();
+        n += count;
+    }
+    rank
+}
 
-    let file = File::create(table_path)?;
-    let mut w = BufWriter::new(file);
+fn dump_table<const N: usize>(path: &Path, name: &str, size: u32) -> io::Result<()> {
+    let suffixes = suffix_counts::<N>();
+    assert_eq!(suffixes[0][..=4].iter().sum::<u32>(), size);
 
+    let mut w = BufWriter::new(File::create(path)?);
+    let prefix = name.to_ascii_uppercase();
     writeln!(w, "// SPDX-FileCopyrightText: 2024 Apricot S.")?;
     writeln!(w, "// SPDX-License-Identifier: MIT")?;
     writeln!(
@@ -56,96 +48,38 @@ fn dump_table<const N: usize>(table: &TableImpl<N>, table_path: &Path) -> io::Re
         "// This file is part of https://github.com/Apricot-S/xiangting"
     )?;
     writeln!(w)?;
-
-    match N {
-        9 => writeln!(w, "use super::core::ShupaiTable;")?,
-        7 => writeln!(w, "use super::core::ZipaiTable;")?,
-        2 => writeln!(w, "use super::core::Wanzi19Table;")?,
-        _ => unreachable!(),
-    }
+    writeln!(w, "use super::core::{name}Table;")?;
     writeln!(w)?;
-
-    match N {
-        9 => writeln!(w, "pub const SHUPAI_SIZE: usize = {};", table[0][0])?,
-        7 => writeln!(w, "pub const ZIPAI_SIZE: usize = {};", table[0][0])?,
-        2 => writeln!(w, "pub const WANZI_19_SIZE: usize = {};", table[0][0])?,
-        _ => unreachable!(),
-    }
+    writeln!(w, "pub const {prefix}_SIZE: usize = {size};")?;
     writeln!(w)?;
-
     writeln!(w, "#[rustfmt::skip]")?;
-    match N {
-        9 => writeln!(w, "pub const SHUPAI_TABLE: ShupaiTable = [")?,
-        7 => writeln!(w, "pub const ZIPAI_TABLE: ZipaiTable = [")?,
-        2 => writeln!(w, "pub const WANZI_19_TABLE: Wanzi19Table = [")?,
-        _ => unreachable!(),
-    }
-
-    for i in 0..N {
-        writeln!(w, "    [")?;
-        writeln!(w, "        // i = {i}")?;
+    writeln!(w, "pub static {prefix}_TABLE: {name}Table = [")?;
+    // The seventh honor is handled directly by hash_zipai.
+    for i in 0..N / 3 {
+        let block = &suffixes[3 * i..3 * i + 3];
+        writeln!(w, "    [ // block {i}")?;
         for n in 0..=14 {
             write!(w, "        [")?;
-            for c in 0..=4 {
-                let mut entry = 0;
-                for cc in 0..c {
-                    if n + cc < c || n + cc > 14 + c {
-                        break;
-                    }
-                    if i + 1 < N {
-                        entry += table[i + 1][n - c + cc];
-                    } else {
-                        entry += 1;
-                    }
+            for key in 0..125 {
+                if key != 0 {
+                    write!(w, ",")?;
                 }
-                let separator = if c < 4 { ", " } else { "" };
-                write!(w, "{entry}{separator}")?;
+                write!(w, "{}", block_rank(block, n, key))?;
             }
             writeln!(w, "], // n = {n}")?;
         }
         writeln!(w, "    ],")?;
     }
-
     writeln!(w, "];")?;
-
-    w.flush()?;
-
-    Ok(())
+    w.flush()
 }
 
 pub fn run(args: &[String]) {
-    if args.len() != 3 {
-        eprintln!(
-            "Usage: xtask build-table <PATH TO SHUPAI TABLE> <PATH TO ZIPAI TABLE> <PATH TO WANZI 19 TABLE>"
-        );
+    let [shupai, zipai] = args else {
+        eprintln!("Usage: xtask build-table <PATH TO SHUPAI TABLE> <PATH TO ZIPAI TABLE>");
         process::exit(1);
-    }
+    };
 
-    let shupai_table_path = Path::new(&args[0]);
-    let zipai_table_path = Path::new(&args[1]);
-    let wanzi_19_table_path = Path::new(&args[2]);
-
-    {
-        let mut shupai_table = INIT_SHUPAI_TABLE;
-        let _ = build_table(0, 0, &mut shupai_table);
-        assert_eq!(shupai_table[0][0], 405_350);
-
-        dump_table(&shupai_table, shupai_table_path).expect("Failed to dump shupai table");
-    }
-
-    {
-        let mut zipai_table = INIT_ZIPAI_TABLE;
-        let _ = build_table(0, 0, &mut zipai_table);
-        assert_eq!(zipai_table[0][0], 43_130);
-
-        dump_table(&zipai_table, zipai_table_path).expect("Failed to dump zipai table");
-    }
-
-    {
-        let mut wanzi_19_table = INIT_WANZI_19_TABLE;
-        let _ = build_table(0, 0, &mut wanzi_19_table);
-        assert_eq!(wanzi_19_table[0][0], 25);
-
-        dump_table(&wanzi_19_table, wanzi_19_table_path).expect("Failed to dump wanzi 19 table");
-    }
+    dump_table::<9>(Path::new(shupai), "Shupai", 405_350).expect("Failed to dump shupai table");
+    dump_table::<7>(Path::new(zipai), "Zipai", 43_130).expect("Failed to dump zipai table");
 }

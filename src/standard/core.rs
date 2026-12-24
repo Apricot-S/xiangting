@@ -2,15 +2,11 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-// table[i][n][s]
-// i = 0, 1, ..., N - 1 (N = 9 or 7 or 2)
-// n = 0, 1, ..., 14
-// s = 0, 1, 2, 3, 4
-type Table<const I: usize> = [[[usize; 5]; 15]; I];
+// Indexed by the tile total before the block and the three base-5 counts.
+pub type HashBlock = [[u32; 125]; 15];
 
-pub type ShupaiTable = Table<9>;
-pub type ZipaiTable = Table<7>;
-pub type Wanzi19Table = Table<2>;
+pub type ShupaiTable = [HashBlock; 3];
+pub type ZipaiTable = [HashBlock; 2];
 
 // Each element contains the following structure:
 //
