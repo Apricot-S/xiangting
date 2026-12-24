@@ -22,9 +22,9 @@ use xiangting::{
     calculate_unnecessary_tiles,
 };
 
-const DEFAULT_NUM_HAND_POOL: usize = 1_000_000;
-const SAMPLE_SIZE: usize = 10_000;
-const NUM_RESAMPLE: usize = 100_000;
+const DEFAULT_NUM_HAND_POOL: usize = 10_000_000;
+const SAMPLE_SIZE: usize = 1_000;
+const NUM_RESAMPLE: usize = 10_000;
 
 fn num_hand_pool() -> usize {
     env::var("BENCH_HAND_POOL_SIZE")
