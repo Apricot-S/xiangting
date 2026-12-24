@@ -4,6 +4,7 @@
 
 //! Compose suit dictionaries in honor -> sou -> pin -> man order.
 
+use std::collections::HashMap;
 use std::fs;
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
@@ -49,7 +50,58 @@ fn read_dictionary(name: &str) -> io::Result<Vec<Costs>> {
     Ok(dictionary)
 }
 
-fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<Patterns> {
+#[derive(Default)]
+struct Subsets {
+    ids: HashMap<Vec<u32>, u32>,
+    unions: Vec<u32>,
+}
+
+impl Subsets {
+    // Each distinct group stores one union for every subset, including the empty set.
+    fn id(&mut self, group: &[u32]) -> u32 {
+        if let Some(&id) = self.ids.get(group) {
+            return id;
+        }
+
+        let id = u32::try_from(self.ids.len()).unwrap();
+        self.ids.insert(group.to_vec(), id);
+        let base = self.unions.len();
+        self.unions.push(0);
+        for &states in group {
+            for i in base..self.unions.len() {
+                self.unions.push(self.unions[i] | states);
+            }
+        }
+        id
+    }
+}
+
+// Both merge stages share the same three dictionaries.
+#[derive(Default)]
+struct Backward {
+    low: Subsets,
+    middle: Subsets,
+    high: Subsets,
+}
+
+impl Backward {
+    fn pack(&mut self, row: &[u32; 10]) -> u32 {
+        let low = self.low.id(&row[..5]);
+        let middle = self.middle.id(&row[5..7]);
+        let high = self.high.id(&row[7..]);
+        assert!(low < 1 << 7 && middle < 1 << 5 && high < 1 << 11);
+
+        low | (middle << 7) | (high << 12)
+    }
+}
+
+fn merge_table(
+    w: &mut impl Write,
+    name: &str,
+    a: &[Costs],
+    b: &[Costs],
+    tables: &mut Backward,
+) -> io::Result<Patterns> {
     let (combined, backward): (Vec<_>, Vec<_>) = a
         .iter()
         .flat_map(|x| b.iter().map(move |y| combine(x, y)))
@@ -58,13 +110,9 @@ fn merge_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::
     let ids: Vec<_> = combined.iter().map(|c| dictionary.id(c)).collect();
     write_array(w, &format!("MERGE_{name}"), "u8", None, &ids)?;
     writeln!(w)?;
-    write_array(
-        w,
-        &format!("BACKWARD_{name}"),
-        "u32",
-        None,
-        &backward.concat(),
-    )?;
+
+    let entries: Vec<_> = backward.iter().map(|row| tables.pack(row)).collect();
+    write_array(w, &format!("BACKWARD_IDS_{name}"), "u32", None, &entries)?;
     Ok(dictionary)
 }
 
@@ -109,9 +157,24 @@ fn build(path: &Path) -> io::Result<()> {
     writeln!(w, "pub(super) const WANZI_19_WIDTH: usize = {};", m.len())?;
     writeln!(w)?;
 
-    let zs = merge_table(&mut w, "ZS", &z, &s)?;
+    let mut tables = Backward::default();
+    let zs = merge_table(&mut w, "ZS", &z, &s, &mut tables)?;
     writeln!(w)?;
-    let zsp = merge_table(&mut w, "ZSP", zs.as_slice(), &s)?;
+    let zsp = merge_table(&mut w, "ZSP", zs.as_slice(), &s, &mut tables)?;
+    for (name, group) in [
+        ("LOW", tables.low),
+        ("MIDDLE", tables.middle),
+        ("HIGH", tables.high),
+    ] {
+        writeln!(w)?;
+        write_array(
+            &mut w,
+            &format!("BACKWARD_{name}"),
+            "u32",
+            None,
+            &group.unions,
+        )?;
+    }
     writeln!(w)?;
 
     final_table(&mut w, "FOUR", zsp.as_slice(), &s)?;
@@ -131,11 +194,16 @@ pub(super) fn run(args: &[String]) {
 
 #[cfg(test)]
 #[path = "../../src/standard/merge_table.rs"]
-mod generated;
+mod merge_table;
+
+#[cfg(test)]
+#[path = "../../src/standard/backward.rs"]
+mod backward;
 
 #[cfg(test)]
 mod tests {
-    use super::generated::*;
+    use super::backward::backward;
+    use super::merge_table::*;
     use super::{Costs, Patterns, combine, read_dictionary};
 
     // Enumerate all child pairs independently of the generator's split loops.
@@ -168,16 +236,35 @@ mod tests {
         }
     }
 
-    fn check_table(left: &[Costs], right: &[Costs], output: &[Costs], table: &[u8], rows: &[u32]) {
+    fn check_table(
+        left: &[Costs],
+        right: &[Costs],
+        output: &[Costs],
+        table: &[u8],
+        entries: &[u32],
+    ) {
+        assert_eq!(entries.len(), table.len());
         assert_eq!(table.len(), left.len() * right.len());
-        assert_eq!(rows.len(), table.len() * 10);
+
         for (i, (a, b)) in left
             .iter()
             .flat_map(|a| right.iter().map(move |b| (a, b)))
             .enumerate()
         {
+            let entry = entries[i];
             let costs = &output[usize::from(table[i])];
-            check_costs(a, b, costs, &rows[i * 10..][..10]);
+            let row = combine(a, b).1;
+            check_costs(a, b, costs, &row);
+
+            let mut unions = [0; 1024];
+            for mask in 0_u16..1024 {
+                let index = usize::from(mask);
+                if mask != 0 {
+                    unions[index] =
+                        unions[index & (index - 1)] | row[mask.trailing_zeros() as usize];
+                }
+                assert_eq!(backward(entry, mask), unions[index]);
+            }
         }
     }
 
@@ -217,14 +304,14 @@ mod tests {
             &suited,
             after_sou.as_slice(),
             &MERGE_ZS,
-            &BACKWARD_ZS,
+            &BACKWARD_IDS_ZS,
         );
         check_table(
             after_sou.as_slice(),
             &suited,
             after_pin.as_slice(),
             &MERGE_ZSP,
-            &BACKWARD_ZSP,
+            &BACKWARD_IDS_ZSP,
         );
         check_final_table(
             after_pin.as_slice(),
