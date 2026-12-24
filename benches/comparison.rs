@@ -56,8 +56,9 @@ fn shanten_number(c: &mut Criterion) {
     let mut group = c.benchmark_group("normal/shanten_number");
     group.sample_size(SAMPLE_SIZE);
     group.nresamples(NUM_RESAMPLE);
+
+    let mut index = 0;
     group.bench_function("xiangting", |b| {
-        let mut index = 0;
         b.iter(|| {
             let hand = next_hand(&hands, &mut index);
             calculate_replacement_number(hand, PlayerCount::Four)
@@ -65,8 +66,9 @@ fn shanten_number(c: &mut Criterion) {
                 .overall
         });
     });
+
+    let mut index = 0;
     group.bench_function("shanten-dp", |b| {
-        let mut index = 0;
         b.iter(|| {
             let hand = next_hand(&hands, &mut index);
             calc_shanten(
@@ -93,8 +95,9 @@ fn variant_shanten_number(c: &mut Criterion) {
     let mut group = c.benchmark_group("variant/shanten_number");
     group.sample_size(SAMPLE_SIZE);
     group.nresamples(NUM_RESAMPLE);
+
+    let mut index = 0;
     group.bench_function("normal", |b| {
-        let mut index = 0;
         b.iter(|| {
             let hand = next_hand(&normal_hands, &mut index);
             calculate_replacement_number(hand, PlayerCount::Four)
@@ -102,8 +105,9 @@ fn variant_shanten_number(c: &mut Criterion) {
                 .overall
         });
     });
+
+    let mut index = 0;
     group.bench_function("half_flush", |b| {
-        let mut index = 0;
         b.iter(|| {
             let hand = next_hand(&half_flush_hands, &mut index);
             calculate_replacement_number(hand, PlayerCount::Four)
@@ -111,8 +115,9 @@ fn variant_shanten_number(c: &mut Criterion) {
                 .overall
         });
     });
+
+    let mut index = 0;
     group.bench_function("full_flush", |b| {
-        let mut index = 0;
         b.iter(|| {
             let hand = next_hand(&full_flush_hands, &mut index);
             calculate_replacement_number(hand, PlayerCount::Four)
@@ -120,8 +125,9 @@ fn variant_shanten_number(c: &mut Criterion) {
                 .overall
         });
     });
+
+    let mut index = 0;
     group.bench_function("non_simple", |b| {
-        let mut index = 0;
         b.iter(|| {
             let hand = next_hand(&non_simple_hands, &mut index);
             calculate_replacement_number(hand, PlayerCount::Four)
@@ -143,12 +149,14 @@ fn tile_comparison(
     let mut group = c.benchmark_group(name);
     group.sample_size(SAMPLE_SIZE);
     group.nresamples(NUM_RESAMPLE);
+
+    let mut index = 0;
     group.bench_function("xiangting", |b| {
-        let mut index = 0;
         b.iter(|| calculate(next_hand(hands, &mut index)));
     });
+
+    let mut index = 0;
     group.bench_function("shanten-dp", |b| {
-        let mut index = 0;
         b.iter(|| {
             let hand = next_hand(hands, &mut index);
             calc_shanten2(
@@ -164,8 +172,8 @@ fn tile_comparison(
         });
     });
     if let Some(baseline) = baseline {
+        let mut index = 0;
         group.bench_function("baseline", |b| {
-            let mut index = 0;
             b.iter(|| baseline(next_hand(hands, &mut index)));
         });
     }
