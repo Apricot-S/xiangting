@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
+use super::backward::backward;
 use super::hash::{hash_19m, hash_shupai, hash_zipai};
 use super::merge_table::{
-    BACKWARD_FOUR, BACKWARD_THREE, BACKWARD_ZS, BACKWARD_ZSP, MERGE_ZS, MERGE_ZSP,
+    BACKWARD_FOUR, BACKWARD_IDS_ZS, BACKWARD_IDS_ZSP, BACKWARD_THREE, MERGE_ZS, MERGE_ZSP,
     REPLACEMENT_NUMBERS_FOUR, REPLACEMENT_NUMBERS_THREE, SHUPAI_WIDTH, WANZI_19_WIDTH,
 };
 use super::shupai_map::SHUPAI_PATTERN_MAP;
@@ -23,16 +24,6 @@ fn split(states: u32) -> (StateSet, StateSet) {
         u16::try_from(states & 0xffff).unwrap(),
         u16::try_from(states >> 16).unwrap(),
     )
-}
-
-// Union the optimal child states for every requested parent state.
-fn backward(table: &[u32], row: usize, mut needed: StateSet) -> (StateSet, StateSet) {
-    let mut states = 0;
-    while needed != 0 {
-        states |= table[row * 10 + needed.trailing_zeros() as usize];
-        needed &= needed - 1;
-    }
-    split(states)
 }
 
 pub(super) struct MergeContext {
@@ -93,8 +84,8 @@ impl MergeContext {
             BACKWARD_FOUR[self.final_row * 5 + self.melds]
         };
         let (zsp, man) = split(states);
-        let (zs, pin) = backward(&BACKWARD_ZSP, self.pin_row, zsp);
-        let (honors, sou) = backward(&BACKWARD_ZS, self.sou_row, zs);
+        let (zs, pin) = split(backward(BACKWARD_IDS_ZSP[self.pin_row], zsp));
+        let (honors, sou) = split(backward(BACKWARD_IDS_ZS[self.sou_row], zs));
         [man, pin, sou, honors]
     }
 }
@@ -112,16 +103,6 @@ pub(super) fn union_masks(masks: &[u16; 10], mut needed: StateSet) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn union_of_predecessors() {
-        let mut row = [0; 10];
-        row[0] = 1 | (2 << 16);
-        row[9] = 512 | (4 << 16);
-        assert_eq!(backward(&row, 0, 0), (0, 0));
-        assert_eq!(backward(&row, 0, 1), (1, 2));
-        assert_eq!(backward(&row, 0, 513), (513, 6));
-    }
 
     #[test]
     fn union_of_selected_masks() {
