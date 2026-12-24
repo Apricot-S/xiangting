@@ -6,24 +6,28 @@ use super::core::HashBlock;
 use super::shupai_table::SHUPAI_TABLE;
 use super::zipai_table::ZIPAI_TABLE;
 
-// Each lookup adds the lexicographic rank contribution of three tile counts.
+// Each lookup adds the lexicographic rank contribution of two tile counts.
 #[inline]
 fn hash_blocks<const N: usize>(counts: &[u8], table: &[HashBlock; N]) -> usize {
-    debug_assert_eq!(counts.len(), 3 * N);
+    debug_assert_eq!(counts.len(), 2 * N + 1);
     let mut hash = 0;
     let mut n = 0;
     for (i, block) in table.iter().enumerate() {
-        let a = usize::from(counts[3 * i]);
-        let b = usize::from(counts[3 * i + 1]);
-        let c = usize::from(counts[3 * i + 2]);
-        debug_assert!(a <= 4 && b <= 4 && c <= 4);
-        debug_assert!(n + a + b + c <= 14);
+        let a = usize::from(counts[2 * i]);
+        let b = usize::from(counts[2 * i + 1]);
+        debug_assert!(a <= 4 && b <= 4);
+        debug_assert!(n + a + b <= 14);
 
-        let key = a + 5 * (b + 5 * c);
+        let key = a + 5 * b;
         hash += block[n][key];
-        n += a + b + c;
+        n += a + b;
     }
-    usize::try_from(hash).unwrap()
+
+    // Each smaller count of the last tile skips exactly one hand.
+    let last = usize::from(counts[2 * N]);
+    debug_assert!(last <= 4);
+    debug_assert!(n + last <= 14);
+    usize::try_from(hash).unwrap() + last
 }
 
 #[inline]
@@ -35,11 +39,7 @@ pub fn hash_shupai(single_color_bingpai: &[u8]) -> usize {
 #[inline]
 #[must_use]
 pub fn hash_zipai(zipai_bingpai: &[u8]) -> usize {
-    debug_assert_eq!(zipai_bingpai.len(), 7);
-    debug_assert!(zipai_bingpai[6] <= 4);
-    debug_assert!(zipai_bingpai.iter().sum::<u8>() <= 14);
-    // Each smaller count of the last honor skips exactly one hand.
-    hash_blocks(&zipai_bingpai[..6], &ZIPAI_TABLE) + usize::from(zipai_bingpai[6])
+    hash_blocks(zipai_bingpai, &ZIPAI_TABLE)
 }
 
 #[inline]

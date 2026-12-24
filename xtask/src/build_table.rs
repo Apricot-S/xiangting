@@ -19,7 +19,7 @@ fn suffix_counts<const N: usize>() -> [[u32; 15]; N] {
     suffixes
 }
 
-// Count hands skipped in lexicographic order by choosing these three counts.
+// Count hands skipped in lexicographic order by choosing these two counts.
 // The first tile is the least significant base-5 digit of the lookup key.
 fn block_rank(suffixes: &[[u32; 15]], mut n: usize, mut key: usize) -> u32 {
     let mut rank = 0;
@@ -54,13 +54,13 @@ fn dump_table<const N: usize>(path: &Path, name: &str, size: u32) -> io::Result<
     writeln!(w)?;
     writeln!(w, "#[rustfmt::skip]")?;
     writeln!(w, "pub static {prefix}_TABLE: {name}Table = [")?;
-    // The seventh honor is handled directly by hash_zipai.
-    for i in 0..N / 3 {
-        let block = &suffixes[3 * i..3 * i + 3];
+    // The final tile count is added directly by hash_blocks.
+    for i in 0..N / 2 {
+        let block = &suffixes[2 * i..2 * i + 2];
         writeln!(w, "    [ // block {i}")?;
         for n in 0..=14 {
             write!(w, "        [")?;
-            for key in 0..125 {
+            for key in 0..25 {
                 if key != 0 {
                     write!(w, ",")?;
                 }
