@@ -41,8 +41,7 @@ pub(super) fn union_tiles(pack: &PackedTileMasks, needed: StateSet) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::standard::merge::union_masks;
-    use crate::standard::unpack::unpack_tiles;
+    use crate::standard::unpacked_masks::{union_masks, unpack_tiles};
 
     #[test]
     fn packed_masks_match_unpacked_union() {
