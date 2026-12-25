@@ -41,18 +41,35 @@ pub(super) fn union_necessary_tiles(pack: &NecessaryTilesMapValue, needed: State
     fold_masks(selected)
 }
 
+// Expand each 5-bit state selection to five 9-bit tile masks.
+const SELECT_MASKS_5: [u64; 32] = {
+    let mut masks = [0; 32];
+    let mut states = 0;
+    while states < masks.len() {
+        let mut melds = 0;
+        while melds < 5 {
+            if states & (1 << melds) != 0 {
+                masks[states] |= (TILE_MASK as u64) << (9 * melds);
+            }
+            melds += 1;
+        }
+        states += 1;
+    }
+    masks
+};
+
 #[inline]
 pub(super) fn union_unnecessary_tiles(pack: &UnnecessaryTilesMapValue, needed: StateSet) -> u16 {
-    // State 3 spans two words: its high five bits end word 0 and its
-    // low four bits precede states 4..=6 in word 1.
-    let state3 = if needed & (1 << 3) != 0 {
-        ((pack[0] >> 27) << 4) | (pack[1] & 0b1111)
-    } else {
-        0
-    };
-    let selected =
-        select(pack[0], needed) | select(pack[1] >> 4, needed >> 4) | select(pack[2], needed >> 7);
-    fold_masks(selected | state3)
+    // The selection masks also discard the overlapping bits above each group.
+    let without_pair = u64::from(pack[0]) | (u64::from(pack[1]) << 32);
+    let with_pair = (u64::from(pack[1]) >> 16) | (u64::from(pack[2]) << 16);
+    let selected = (without_pair & SELECT_MASKS_5[usize::from(needed & 0b11111)])
+        | (with_pair & SELECT_MASKS_5[usize::from((needed >> 5) & 0b11111)]);
+
+    // Fold the first four masks in pairs, then include the fifth.
+    let folded = selected | (selected >> 18);
+    let union = folded | (folded >> 9) | (selected >> 36);
+    u16::try_from(union & u64::from(TILE_MASK)).unwrap()
 }
 
 #[cfg(test)]

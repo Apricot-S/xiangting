@@ -36,6 +36,7 @@ fn pack_values<const N: usize>(hand: &[u8; N]) -> MapValue {
     debug_assert!([9, 7, 2].contains(&N));
 
     let mut pack = MapValue::default();
+    let mut unnecessary = 0u128;
 
     for num_pair in 0..=1 {
         for num_meld in 0..=4 {
@@ -92,7 +93,6 @@ fn pack_values<const N: usize>(hand: &[u8; N]) -> MapValue {
             };
             pack.costs[usize::from(num_pair * 5 + num_meld)] = replacement_number;
             let necessary_tiles = u32::from(necessary_tiles);
-            let unnecessary_tiles = u32::from(unnecessary_tiles);
 
             match (num_pair, num_meld) {
                 (0, 0) => (),
@@ -108,25 +108,14 @@ fn pack_values<const N: usize>(hand: &[u8; N]) -> MapValue {
                 _ => unreachable!(),
             }
 
-            match (num_pair, num_meld) {
-                (0, 0) => pack.unnecessary_tiles[0] |= unnecessary_tiles,
-                (0, 1) => pack.unnecessary_tiles[0] |= unnecessary_tiles << 9,
-                (0, 2) => pack.unnecessary_tiles[0] |= unnecessary_tiles << (9 * 2),
-                (0, 3) => {
-                    pack.unnecessary_tiles[0] |= (unnecessary_tiles & 0x01F0) << (9 * 3 - 4);
-                    pack.unnecessary_tiles[1] |= unnecessary_tiles & 0x0F;
-                }
-                (0, 4) => pack.unnecessary_tiles[1] |= unnecessary_tiles << 4,
-                (1, 0) => pack.unnecessary_tiles[1] |= unnecessary_tiles << (4 + 9),
-                (1, 1) => pack.unnecessary_tiles[1] |= unnecessary_tiles << (4 + 9 * 2),
-                (1, 2) => pack.unnecessary_tiles[2] |= unnecessary_tiles,
-                (1, 3) => pack.unnecessary_tiles[2] |= unnecessary_tiles << 9,
-                (1, 4) => pack.unnecessary_tiles[2] |= unnecessary_tiles << (9 * 2),
-                _ => unreachable!(),
-            }
+            // Each 48-bit group stores five 9-bit masks in meld-count order.
+            unnecessary |= u128::from(unnecessary_tiles) << (48 * num_pair + 9 * num_meld);
         }
     }
 
+    pack.unnecessary_tiles = core::array::from_fn(|i| {
+        u32::try_from((unnecessary >> (32 * i)) & u128::from(u32::MAX)).unwrap()
+    });
     pack
 }
 
