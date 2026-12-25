@@ -245,16 +245,12 @@ fn dump_map<const N: usize>(map: &Map, dictionary: &Patterns, map_path: &Path) -
 pub fn run(args: &[String]) {
     let start = std::time::Instant::now();
 
-    if args.len() != 3 {
+    let [shupai, zipai, wanzi_19] = args else {
         eprintln!(
             "Usage: xtask build-map <PATH TO SHUPAI MAP> <PATH TO ZIPAI MAP> <PATH TO WANZI 19 MAP>"
         );
         process::exit(1);
-    }
-
-    let shupai_map_path = Path::new(&args[0]);
-    let zipai_map_path = Path::new(&args[1]);
-    let wanzi_19_map_path = Path::new(&args[2]);
+    };
 
     {
         let mut shupai_map = Map::new();
@@ -263,7 +259,7 @@ pub fn run(args: &[String]) {
         build_map(&mut hand, 0, 0, &mut shupai_map);
         let shupai_dictionary = Patterns::new(shupai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<9>(&shupai_map, &shupai_dictionary, shupai_map_path)
+        dump_map::<9>(&shupai_map, &shupai_dictionary, Path::new(shupai))
             .expect("Failed to dump shupai map");
         dump_dictionary::<9>(&shupai_dictionary).expect("Failed to dump shupai dictionary");
     }
@@ -275,7 +271,7 @@ pub fn run(args: &[String]) {
         build_map(&mut hand, 0, 0, &mut zipai_map);
         let zipai_dictionary = Patterns::new(zipai_map.iter().map(|entry| entry.costs));
 
-        dump_map::<7>(&zipai_map, &zipai_dictionary, zipai_map_path)
+        dump_map::<7>(&zipai_map, &zipai_dictionary, Path::new(zipai))
             .expect("Failed to dump zipai map");
         dump_dictionary::<7>(&zipai_dictionary).expect("Failed to dump zipai dictionary");
     }
@@ -287,7 +283,7 @@ pub fn run(args: &[String]) {
         build_map(&mut hand, 0, 0, &mut wanzi_19_map);
         let wanzi_19_dictionary = Patterns::new(wanzi_19_map.iter().map(|entry| entry.costs));
 
-        dump_map::<2>(&wanzi_19_map, &wanzi_19_dictionary, wanzi_19_map_path)
+        dump_map::<2>(&wanzi_19_map, &wanzi_19_dictionary, Path::new(wanzi_19))
             .expect("Failed to dump wanzi 19 map");
         dump_dictionary::<2>(&wanzi_19_dictionary).expect("Failed to dump wanzi 19 dictionary");
     }
