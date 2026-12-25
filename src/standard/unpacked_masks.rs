@@ -30,11 +30,12 @@ pub(super) fn unpack_tiles(pack: &PackedTileMasks) -> UnpackedTiles {
     })
 }
 
-pub(super) fn union_masks(masks: &UnpackedTiles, mut needed: StateSet) -> u16 {
+pub(super) fn union_masks(masks: &UnpackedTiles, needed: StateSet) -> u16 {
     let mut result = 0;
-    while needed != 0 {
-        result |= masks[needed.trailing_zeros() as usize];
-        needed &= needed - 1;
+    for (state, &mask) in masks.iter().enumerate() {
+        if needed & (1 << state) != 0 {
+            result |= mask;
+        }
     }
     result
 }
