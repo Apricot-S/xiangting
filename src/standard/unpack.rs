@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use super::core::TilesMapValue;
+use super::core::PackedTileMasks;
 
 // Index:
 // [0] : 0 pair, 0 melds
@@ -19,7 +19,7 @@ pub(super) type UnpackedTiles = [u16; 10];
 
 #[inline]
 #[allow(clippy::cast_possible_truncation)]
-pub(super) fn unpack_tiles(pack: &TilesMapValue) -> UnpackedTiles {
+pub(super) fn unpack_tiles(pack: &PackedTileMasks) -> UnpackedTiles {
     let bits = u128::from(pack[0]) | (u128::from(pack[1]) << 32) | (u128::from(pack[2]) << 64);
     core::array::from_fn(|state| {
         let shift = 48 * (state / 5) + 9 * (state % 5);
@@ -34,7 +34,7 @@ mod tests {
     #[test]
     fn test_unpack_necessary_tiles() {
         // 23489x : [0, 1, 1, 1, 0, 0, 0, 1, 1]
-        let pack: TilesMapValue = [
+        let pack: PackedTileMasks = [
             (0b001000000 << 18) | (0b11111 << 27),
             0b1111 | (0b111111111 << 4) | (0b110000000 << 16) | (0b1111111 << 25),
             0b11 | (0b111111111 << 2) | (0b111111111 << 11) | (0b111111111 << 20),
@@ -58,7 +58,7 @@ mod tests {
     #[test]
     fn test_unpack_unnecessary_tiles() {
         // 23455689x : [0, 1, 1, 1, 2, 1, 0, 1, 1]
-        let pack: TilesMapValue = [
+        let pack: PackedTileMasks = [
             0b110111110 | (0b110110000 << 9) | (0b110110000 << 18) | (0b10000 << 27),
             0b0001 | (0b110101110 << 16) | (0b0100000 << 25),
             0b11 | (0b100100000 << 2),

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use super::core::TilesMapValue;
+use super::core::PackedTileMasks;
 use super::merge::StateSet;
 
 const TILE_MASK: u64 = (1 << 9) - 1;
@@ -25,7 +25,7 @@ const SELECT_MASKS: [u64; 32] = {
 };
 
 #[inline]
-pub(super) fn union_tiles(pack: &TilesMapValue, needed: StateSet) -> u16 {
+pub(super) fn union_tiles(pack: &PackedTileMasks, needed: StateSet) -> u16 {
     // The selection masks discard padding and any bits from the next group.
     let without_pair = u64::from(pack[0]) | (u64::from(pack[1]) << 32);
     let with_pair = (u64::from(pack[1]) >> 16) | (u64::from(pack[2]) << 16);

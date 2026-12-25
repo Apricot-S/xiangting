@@ -13,4 +13,4 @@ pub type ZipaiTable = [HashBlock; 3];
 // followed by three unused bits.
 // The middle word (pack[1]) holds the last 16 bits of the no-pair group
 // in bits 0..16 and the first 16 bits of the one-pair group in bits 16..32.
-pub type TilesMapValue = [u32; 3];
+pub type PackedTileMasks = [u32; 3];
