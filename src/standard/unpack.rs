@@ -22,7 +22,9 @@ pub(super) type UnpackedTiles = [u16; 10];
 pub(super) fn unpack_tiles(pack: &PackedTileMasks) -> UnpackedTiles {
     let bits = u128::from(pack[0]) | (u128::from(pack[1]) << 32) | (u128::from(pack[2]) << 64);
     core::array::from_fn(|state| {
-        let shift = 48 * (state / 5) + 9 * (state % 5);
+        let pairs = state / 5;
+        let melds = state % 5;
+        let shift = 48 * pairs + 9 * melds;
         ((bits >> shift) & 0x01ff) as u16
     })
 }
