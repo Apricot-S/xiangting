@@ -118,24 +118,35 @@ fn merge_table(
 
 fn final_table(w: &mut impl Write, name: &str, a: &[Costs], b: &[Costs]) -> io::Result<()> {
     // A complete hand always has a pair. Keep only states 5 through 9.
-    let mut replacement_numbers = Vec::<[u8; 5]>::new();
-    let mut backward = Vec::with_capacity(5 * a.len() * b.len());
+    // Group rows by meld count so hands requiring the same number of melds
+    // access a contiguous region of each table.
+    let rows = a.len() * b.len();
+    let mut replacement_numbers = core::array::from_fn::<_, 5, _>(|_| Vec::with_capacity(rows));
+    let mut backward = core::array::from_fn::<_, 5, _>(|_| Vec::with_capacity(rows));
     for x in a {
         for y in b {
             let (numbers, states) = combine(x, y);
-            replacement_numbers.push(numbers[5..].try_into().unwrap());
-            backward.extend_from_slice(&states[5..]);
+            for melds in 0..5 {
+                replacement_numbers[melds].push(numbers[5 + melds]);
+                backward[melds].push(states[5 + melds]);
+            }
         }
     }
     write_array(
         w,
         &format!("REPLACEMENT_NUMBERS_{name}"),
-        "[u8; 5]",
+        &format!("[u8; {rows}]"),
         None,
         &replacement_numbers,
     )?;
     writeln!(w)?;
-    write_array(w, &format!("BACKWARD_{name}"), "u32", None, &backward)
+    write_array(
+        w,
+        &format!("BACKWARD_{name}"),
+        &format!("[u32; {rows}]"),
+        None,
+        &backward,
+    )
 }
 
 #[allow(clippy::similar_names)] // zs and zsp name successive composition stages.
@@ -268,17 +279,25 @@ mod tests {
         }
     }
 
-    fn check_final_table(left: &[Costs], right: &[Costs], table: &[[u8; 5]], rows: &[u32]) {
-        assert_eq!(table.len(), left.len() * right.len());
-        assert_eq!(rows.len(), table.len() * 5);
+    fn check_final_table<const N: usize>(
+        left: &[Costs],
+        right: &[Costs],
+        table: &[[u8; N]; 5],
+        backward: &[[u32; N]; 5],
+    ) {
+        assert_eq!(N, left.len() * right.len());
         for (i, (a, b)) in left
             .iter()
             .flat_map(|a| right.iter().map(move |b| (a, b)))
             .enumerate()
         {
             let mut costs = [0; 10];
-            costs[5..].copy_from_slice(&table[i]);
-            check_costs(a, b, &costs, &rows[i * 5..][..5]);
+            let mut states = [0; 5];
+            for melds in 0..5 {
+                costs[5 + melds] = table[melds][i];
+                states[melds] = backward[melds][i];
+            }
+            check_costs(a, b, &costs, &states);
         }
     }
 

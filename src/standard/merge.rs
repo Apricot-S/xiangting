@@ -58,12 +58,12 @@ impl MergeContext {
             let hm = hash_19m(&counts[..9]);
             let im = usize::from(WANZI_19_PATTERN_MAP[hm]);
             let row = zsp * WANZI_19_WIDTH + im;
-            (hm, row, REPLACEMENT_NUMBERS_THREE[row][melds])
+            (hm, row, REPLACEMENT_NUMBERS_THREE[melds][row])
         } else {
             let hm = hash_shupai(&counts[..9]);
             let im = usize::from(SHUPAI_PATTERN_MAP[hm]);
             let row = zsp * SHUPAI_WIDTH + im;
-            (hm, row, REPLACEMENT_NUMBERS_FOUR[row][melds])
+            (hm, row, REPLACEMENT_NUMBERS_FOUR[melds][row])
         };
 
         Self {
@@ -76,12 +76,12 @@ impl MergeContext {
         }
     }
 
-    /// Each backward table uses the same row as its forward lookup.
+    /// Trace optimal states back through the final and intermediate merges.
     pub(super) fn needed_states<R: PlayerRule>(&self) -> [StateSet; 4] {
         let states = if R::IS_THREE_PLAYER {
-            BACKWARD_THREE[self.final_row * 5 + self.melds]
+            BACKWARD_THREE[self.melds][self.final_row]
         } else {
-            BACKWARD_FOUR[self.final_row * 5 + self.melds]
+            BACKWARD_FOUR[self.melds][self.final_row]
         };
         let (zsp, man) = split(states);
         let (zs, pin) = split(backward(BACKWARD_IDS_ZSP[self.pin_row], zsp));
