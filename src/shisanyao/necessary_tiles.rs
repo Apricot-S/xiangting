@@ -86,14 +86,4 @@ mod tests {
         assert_eq!(replacement_number, 0);
         assert_eq!(necessary_tiles, TileFlags::from_code(""));
     }
-
-    #[cfg(debug_assertions)]
-    #[test]
-    #[should_panic(expected = "bingpai.num_required_bingpai_mianzi() >= 4")]
-    fn calculate_necessary_tiles_incomplete_hand() {
-        let tile_counts = TileCounts::from_code("19p19s1234567z");
-        let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let masks = TileCountMasks::new(&bingpai);
-        calculate_necessary_tiles(&masks);
-    }
 }

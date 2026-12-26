@@ -149,7 +149,16 @@ mod tests {
     #[cfg(debug_assertions)]
     #[test]
     #[should_panic(expected = "bingpai.num_required_bingpai_mianzi() >= 4")]
-    fn incomplete_hand() {
+    fn masks_reject_incomplete_hand() {
+        let counts = TileCounts::from_code("19p19s1234567z");
+        let bingpai = Bingpai::<FourPlayer>::new(&counts).unwrap();
+        TileCountMasks::new(&bingpai);
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    #[should_panic(expected = "bingpai.num_required_bingpai_mianzi() >= 4")]
+    fn summary_rejects_incomplete_hand() {
         let counts = TileCounts::from_code("19p19s1234567z");
         let bingpai = Bingpai::<FourPlayer>::new(&counts).unwrap();
         TileCountSummary::new(&bingpai);

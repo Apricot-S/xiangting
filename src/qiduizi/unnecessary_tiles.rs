@@ -86,16 +86,6 @@ mod tests {
         assert_eq!(unnecessary_tiles, TileFlags::from_code(""));
     }
 
-    #[cfg(debug_assertions)]
-    #[test]
-    #[should_panic(expected = "bingpai.num_required_bingpai_mianzi() >= 4")]
-    fn calculate_unnecessary_tiles_incomplete_hand() {
-        let tile_counts = TileCounts::from_code("1188m55s1122z");
-        let bingpai = Bingpai::<FourPlayer>::new(&tile_counts).unwrap();
-        let masks = TileCountMasks::new(&bingpai);
-        calculate_unnecessary_tiles(&masks);
-    }
-
     #[test]
     fn calculate_unnecessary_tiles_3p_with_quadruple() {
         let tile_counts = TileCounts::from_code("1199m288p55s1111z");
