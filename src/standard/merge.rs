@@ -89,30 +89,3 @@ impl MergeContext {
         [man, pin, sou, honors]
     }
 }
-
-#[cfg(test)]
-pub(super) fn union_masks(masks: &[u16; 10], mut needed: StateSet) -> u16 {
-    let mut result = 0;
-    while needed != 0 {
-        result |= masks[needed.trailing_zeros() as usize];
-        needed &= needed - 1;
-    }
-    result
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn union_of_selected_masks() {
-        let mut masks = [0; 10];
-        masks[0] = 0b0011;
-        masks[4] = 0b1000;
-        masks[9] = 0b0110;
-
-        assert_eq!(union_masks(&masks, 0), 0);
-        assert_eq!(union_masks(&masks, 1 << 9), 0b0110);
-        assert_eq!(union_masks(&masks, (1 << 0) | (1 << 9)), 0b0111);
-    }
-}

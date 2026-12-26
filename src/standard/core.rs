@@ -8,45 +8,23 @@ pub type HashBlock = [[u32; 25]; 15];
 pub type ShupaiTable = [HashBlock; 4];
 pub type ZipaiTable = [HashBlock; 3];
 
-// Each element contains the following structure:
+// Each Sn is a 9-bit tile mask for state n = 5 * pairs + melds.
+// Bits run from high to low. Numbers mark field boundaries (upper bound exclusive).
 //
-// Index [0]:
-//  0- 8 Bits: Necessary tiles of 0 pair 1 melds
-//  9-17 Bits: Necessary tiles of 0 pair 2 melds
-// 18-26 Bits: Necessary tiles of 0 pair 3 melds
-// 27-31 Bits: Unused
+// Logical layout: two 48-bit groups, each with 3 unused high bits.
+//                      4 melds   3 melds   2 melds   1 meld    0 melds
+//                96    93        84        75        66        57        48
+// one pair       | pad |   S9    |   S8    |   S7    |   S6    |   S5    |
+//                48    45        36        27        18        9         0
+// no pair        | pad |   S4    |   S3    |   S2    |   S1    |   S0    |
 //
-// Index [1]:
-//  0- 8 Bits: Necessary tiles of 0 pair 4 melds
-//  9-17 Bits: Necessary tiles of 1 pair 0 melds
-// 18-26 Bits: Necessary tiles of 1 pair 1 melds
-// 27-31 Bits: Unused
+// Storage: bit offsets are local to each u32. H and L denote the high and
+// low parts of a split mask. The two groups meet at bit 16 of pack[1].
 //
-// Index [2]:
-//  0- 8 Bits: Necessary tiles of 1 pair 2 melds
-//  9-17 Bits: Necessary tiles of 1 pair 3 melds
-// 18-26 Bits: Necessary tiles of 1 pair 4 melds
-// 27-31 Bits: Unused
-pub type NecessaryTilesMapValue = [u32; 3];
-
-// Each element contains the following structure:
-//
-// Index [0]:
-//  0- 8 Bits: Unnecessary tiles of 0 pair 0 melds
-//  9-17 Bits: Unnecessary tiles of 0 pair 1 melds
-// 18-26 Bits: Unnecessary tiles of 0 pair 2 melds
-// 27-31 Bits: Upper 5 bits of Unnecessary tiles of 0 pair 3 melds
-//
-// Index [1]:
-//  0- 3 Bits: Lower 4 bits of Unnecessary tiles of 0 pair 3 melds
-//  4-12 Bits: Unnecessary tiles of 0 pair 4 melds
-// 13-21 Bits: Unnecessary tiles of 1 pair 0 melds
-// 22-30 Bits: Unnecessary tiles of 1 pair 1 melds
-//    31 Bit : Unused
-//
-// Index [2]:
-//  0- 8 Bits: Unnecessary tiles of 1 pair 2 melds
-//  9-17 Bits: Unnecessary tiles of 1 pair 3 melds
-// 18-26 Bits: Unnecessary tiles of 1 pair 4 melds
-// 27-31 Bits: Unused
-pub type UnnecessaryTilesMapValue = [u32; 3];
+//          32    29                20                11                2   0
+// pack[2]  | pad |       S9        |       S8        |       S7        |S6H|
+//          32            25                16    13                4       0
+// pack[1]  |     S6L     |       S5        | pad |       S4        |  S3H  |
+//          32        27                18                9                 0
+// pack[0]  |   S3L   |       S2        |       S1        |       S0        |
+pub type PackedTileMasks = [u32; 3];

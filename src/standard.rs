@@ -19,7 +19,7 @@ mod zipai_map;
 mod zipai_table;
 
 #[cfg(test)]
-mod unpack;
+mod unpacked_masks;
 
 pub(super) use necessary_tiles::calculate_necessary_tiles;
 pub(super) use replacement_number::calculate_replacement_number;

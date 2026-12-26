@@ -3,7 +3,7 @@
 // This file is part of https://github.com/Apricot-S/xiangting
 
 use super::merge::MergeContext;
-use super::packed_masks::union_necessary_tiles;
+use super::packed_masks::union_tiles;
 use super::shupai_map::SHUPAI_NECESSARY_TILES_MAP;
 use super::wanzi_19_map::WANZI_19_NECESSARY_TILES_MAP;
 use super::zipai_map::ZIPAI_NECESSARY_TILES_MAP;
@@ -31,7 +31,7 @@ pub(in super::super) fn calculate_necessary_tiles<R: PlayerRule>(
 
     let mut tiles = 0;
     for (i, packed) in masks.into_iter().enumerate() {
-        let suit_mask = union_necessary_tiles(packed, needed[i]);
+        let suit_mask = union_tiles(packed, needed[i]);
         tiles |= TileFlags::from(suit_mask) << (i * 9);
     }
 
