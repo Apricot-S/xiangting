@@ -50,6 +50,8 @@ mod tile;
 #[cfg(not(feature = "build-map"))]
 mod tile_count_masks;
 #[cfg(not(feature = "build-map"))]
+mod tile_count_summary;
+#[cfg(not(feature = "build-map"))]
 mod unnecessary_tiles;
 
 #[cfg(all(test, not(feature = "build-map")))]
