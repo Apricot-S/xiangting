@@ -5,7 +5,7 @@
 #![no_std]
 #![warn(missing_docs)]
 
-//! A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
+//! A high-performance Rust library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
 //!
 //! # Example
 //!
@@ -27,9 +27,6 @@
 //! # }
 //! ```
 
-#[cfg(test)]
-extern crate alloc;
-
 #[cfg(not(feature = "build-map"))]
 mod bingpai;
 #[cfg(not(feature = "build-map"))]
@@ -47,7 +44,11 @@ mod shisanyao;
 #[cfg(not(feature = "build-map"))]
 mod standard;
 #[cfg(not(feature = "build-map"))]
+mod swar;
+#[cfg(not(feature = "build-map"))]
 mod tile;
+#[cfg(not(feature = "build-map"))]
+mod tile_counts;
 #[cfg(not(feature = "build-map"))]
 mod unnecessary_tiles;
 
@@ -71,4 +72,10 @@ pub use unnecessary_tiles::calculate_unnecessary_tiles;
 
 #[cfg(feature = "build-map")]
 #[doc(hidden)]
-pub mod standard;
+pub mod standard {
+    pub mod core;
+    pub mod hash;
+    pub mod shupai_table;
+    pub mod wanzi_19_table;
+    pub mod zipai_table;
+}

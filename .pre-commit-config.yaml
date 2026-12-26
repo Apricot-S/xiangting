@@ -2,7 +2,6 @@ exclude: |
   (?x)^(
     src/standard/shupai_table\.rs|
     src/standard/zipai_table\.rs|
-    src/standard/wanzi_19_table\.rs|
     src/standard/shupai_map\.rs|
     src/standard/zipai_map\.rs|
     src/standard/wanzi_19_map\.rs|
@@ -44,7 +43,7 @@ repos:
       - id: markdownlint
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
+    rev: 8dc88d495a00d8777322d609d3bbeb32fe16bfda  # frozen: v0.12.0.1
     hooks:
       - id: shellcheck
         args: [-x, -P, SCRIPTDIR]

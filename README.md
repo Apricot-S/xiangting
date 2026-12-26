@@ -5,12 +5,24 @@
 [![API](https://docs.rs/xiangting/badge.svg)](https://docs.rs/xiangting)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/Apricot-S/xiangting)
 
-A library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
+A high-performance Rust library for calculating the deficiency number (a.k.a. xiàngtīng number, 向聴数).
 
 Documentation:
 
 - [API reference (docs.rs)](https://docs.rs/xiangting)
 - [Standard-hand algorithm](docs/algorithm.md)
+
+## Performance
+
+Time per random four-player hand, in nanoseconds. Each speedup is relative to the baseline in the same row.
+
+| Calculation        | xiangting | Baseline                               | Baseline time |    Speedup |
+| ------------------ | --------: | -------------------------------------- | ------------: | ---------: |
+| Replacement number |      20.7 | shanten-dp                             |        6769.1 | **326.3×** |
+| Necessary tiles    |      46.2 | xiangting, adding one tile at a time   |         660.5 |  **14.3×** |
+| Unnecessary tiles  |      46.5 | xiangting, removing one tile at a time |         220.7 |   **4.7×** |
+
+[Benchmark methods, hand sizes, and results](docs/benchmarks.md)
 
 ## References
 

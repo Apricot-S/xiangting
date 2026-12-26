@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use super::merge::{MergeContext, union_masks};
+use super::merge::MergeContext;
+use super::packed_masks::union_tiles;
 use super::shupai_map::SHUPAI_UNNECESSARY_TILES_MAP;
-use super::unpack::unpack_unnecessary_tiles;
 use super::wanzi_19_map::WANZI_19_UNNECESSARY_TILES_MAP;
 use super::zipai_map::ZIPAI_UNNECESSARY_TILES_MAP;
 use crate::bingpai::{Bingpai, PlayerRule};
@@ -31,8 +31,7 @@ pub(in super::super) fn calculate_unnecessary_tiles<R: PlayerRule>(
 
     let mut tiles = 0;
     for (i, packed) in masks.into_iter().enumerate() {
-        let state_masks = unpack_unnecessary_tiles(packed);
-        let suit_mask = union_masks(&state_masks, needed[i]);
+        let suit_mask = union_tiles(packed, needed[i]);
         tiles |= TileFlags::from(suit_mask) << (i * 9);
     }
 

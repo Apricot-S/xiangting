@@ -2,69 +2,52 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
+use super::core::HashBlock;
 use super::shupai_table::SHUPAI_TABLE;
-use super::wanzi_19_table::WANZI_19_TABLE;
 use super::zipai_table::ZIPAI_TABLE;
+
+// Each lookup adds the lexicographic rank contribution of two tile counts.
+#[inline]
+fn hash_blocks<const N: usize>(counts: &[u8], table: &[HashBlock; N]) -> usize {
+    debug_assert_eq!(counts.len(), 2 * N + 1);
+    let mut hash = 0;
+    let mut n = 0;
+    for (i, block) in table.iter().enumerate() {
+        let a = usize::from(counts[2 * i]);
+        let b = usize::from(counts[2 * i + 1]);
+        debug_assert!(a <= 4 && b <= 4);
+        debug_assert!(n + a + b <= 14);
+
+        let key = a + 5 * b;
+        hash += block[n][key];
+        n += a + b;
+    }
+
+    // Each smaller count of the last tile skips exactly one hand.
+    let last = usize::from(counts[2 * N]);
+    debug_assert!(last <= 4);
+    debug_assert!(n + last <= 14);
+    usize::try_from(hash).unwrap() + last
+}
 
 #[inline]
 #[must_use]
 pub fn hash_shupai(single_color_bingpai: &[u8]) -> usize {
-    debug_assert_eq!(single_color_bingpai.len(), 9);
-
-    let (hash, _) = single_color_bingpai
-        .iter()
-        .enumerate()
-        .fold((0, 0), |(h, n), (i, &c)| {
-            debug_assert!(i < 9);
-            debug_assert!(c <= 4);
-            debug_assert!(n + c <= 14);
-
-            let updated_n = n + c;
-            let updated_h = h + SHUPAI_TABLE[i][updated_n as usize][c as usize];
-            (updated_h, updated_n)
-        });
-    hash
+    hash_blocks(single_color_bingpai, &SHUPAI_TABLE)
 }
 
 #[inline]
 #[must_use]
 pub fn hash_zipai(zipai_bingpai: &[u8]) -> usize {
-    debug_assert_eq!(zipai_bingpai.len(), 7);
-
-    let (hash, _) = zipai_bingpai
-        .iter()
-        .enumerate()
-        .fold((0, 0), |(h, n), (i, &c)| {
-            debug_assert!(i < 7);
-            debug_assert!(c <= 4);
-            debug_assert!(n + c <= 14);
-
-            let updated_n = n + c;
-            let updated_h = h + ZIPAI_TABLE[i][updated_n as usize][c as usize];
-            (updated_h, updated_n)
-        });
-    hash
+    hash_blocks(zipai_bingpai, &ZIPAI_TABLE)
 }
 
 #[inline]
 #[must_use]
 pub fn hash_19m(wanzi_bingpai: &[u8]) -> usize {
     debug_assert_eq!(wanzi_bingpai.len(), 9);
-
-    let (hash, _) = wanzi_bingpai
-        .iter()
-        .step_by(8)
-        .enumerate()
-        .fold((0, 0), |(h, n), (i, &c)| {
-            debug_assert!(i < 2);
-            debug_assert!(c <= 4);
-            debug_assert!(n + c <= 8);
-
-            let updated_n = n + c;
-            let updated_h = h + WANZI_19_TABLE[i][updated_n as usize][c as usize];
-            (updated_h, updated_n)
-        });
-    hash
+    debug_assert!(wanzi_bingpai[0] <= 4 && wanzi_bingpai[8] <= 4);
+    usize::from(wanzi_bingpai[0]) * 5 + usize::from(wanzi_bingpai[8])
 }
 
 #[cfg(test)]
@@ -74,74 +57,49 @@ mod tests {
     use super::super::zipai_table::ZIPAI_SIZE;
     use super::*;
 
-    fn test_hash<const N: usize>(hand: &[u8; N], check: &mut [u8]) {
-        let h = match N {
-            9 => {
-                let h = hash_shupai(hand);
-                assert!(h < SHUPAI_SIZE, "Out of range.");
-                h
-            }
-            7 => {
-                let h = hash_zipai(hand);
-                assert!(h < ZIPAI_SIZE, "Out of range.");
-                h
-            }
-            2 => {
-                let full_hand = [hand[0], 0, 0, 0, 0, 0, 0, 0, hand[1]];
-                let h = hash_19m(&full_hand);
-                assert!(h < WANZI_19_SIZE, "Out of range.");
-                h
-            }
-            _ => unreachable!(),
-        };
-
-        assert!(check[h] == 0, "Collision.");
-        check[h] += 1;
+    // Enumerate in the lexicographic order used by the generated maps.
+    // Checking the exact rank catches permutations as well as collisions.
+    fn check_hashes<const N: usize>(hash: impl Fn(&[u8; N]) -> usize, size: usize) {
+        let mut expected = 0;
+        build_hand(0, &mut [0; N], 0, &mut |hand| {
+            assert_eq!(hash(hand), expected, "hand = {hand:?}");
+            expected += 1;
+        });
+        assert_eq!(expected, size);
     }
 
-    fn build_hand<const N: usize>(i: usize, hand: &mut [u8; N], n: u8, check: &mut [u8]) {
-        assert!([9, 7, 2].contains(&N));
-        assert!(i <= N);
-        assert!(n <= 14);
-
+    fn build_hand<const N: usize>(
+        i: usize,
+        hand: &mut [u8; N],
+        n: u8,
+        check: &mut impl FnMut(&[u8; N]),
+    ) {
         if i == N {
-            test_hash(hand, check);
+            check(hand);
             return;
         }
 
-        assert_eq!(hand[i], 0);
-
-        for c in 0..=4 {
-            if n + c > 14 {
-                break;
-            }
+        for c in 0..=4.min(14 - n) {
             hand[i] = c;
             build_hand(i + 1, hand, n + c, check);
-            hand[i] = 0;
         }
     }
 
     #[test]
     fn test_hash_shupai() {
-        let mut hand = [0u8; 9];
-        let mut check = alloc::vec![0u8; SHUPAI_SIZE];
-        build_hand(0, &mut hand, 0, &mut check);
-        assert!(check.iter().all(|&c| c == 1), "A logic error.");
+        check_hashes::<9>(|hand| hash_shupai(hand), SHUPAI_SIZE);
     }
 
     #[test]
     fn test_hash_zipai() {
-        let mut hand = [0u8; 7];
-        let mut check = alloc::vec![0u8; ZIPAI_SIZE];
-        build_hand(0, &mut hand, 0, &mut check);
-        assert!(check.iter().all(|&c| c == 1), "A logic error.");
+        check_hashes::<7>(|hand| hash_zipai(hand), ZIPAI_SIZE);
     }
 
     #[test]
     fn test_hash_19m() {
-        let mut hand = [0u8; 2];
-        let mut check = [0u8; WANZI_19_SIZE];
-        build_hand(0, &mut hand, 0, &mut check);
-        assert!(check.iter().all(|&c| c == 1), "A logic error.");
+        check_hashes::<2>(
+            |&[first, last]| hash_19m(&[first, 0, 0, 0, 0, 0, 0, 0, last]),
+            WANZI_19_SIZE,
+        );
     }
 }
