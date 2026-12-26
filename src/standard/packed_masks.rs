@@ -51,8 +51,20 @@ pub(super) fn union_tiles(pack: &PackedTileMasks, needed: StateSet) -> u16 {
     let selected = (without_pair & SELECT_MASKS[usize::from(needed & 0b11111)])
         | (with_pair & SELECT_MASKS[usize::from((needed >> 5) & 0b11111)]);
 
-    // Fold the first four masks in pairs, then include the fifth.
+    // A through E are the 9-bit tile masks for 0 through 4 melds.
+    // Shifting by two masks combines A with C and B with D in parallel.
+    //
+    // selected        [  E  ][  D  ][  C  ][  B  ][  A  ]
+    // selected >> 18  [  0  ][  0  ][  E  ][  D  ][  C  ]
+    // folded          [  E  ][  D  ][ C|E ][ B|D ][ A|C ]
     let folded = selected | (selected >> 18);
+
+    // Only the low 9 bits of each term contribute to the result.
+    //
+    // folded             [   A|C   ]
+    // folded >> 9        [   B|D   ]
+    // selected >> 36     [    E    ]
+    // union & TILE_MASK  [A|B|C|D|E]
     let union = folded | (folded >> 9) | (selected >> 36);
     u16::try_from(union & TILE_MASK).unwrap()
 }
