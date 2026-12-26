@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use crate::tile_count_summary::TileCountSummary;
+use crate::tile_counts::TileCountSummary;
 
 pub(in super::super) fn calculate_replacement_number(summary: &TileCountSummary) -> u8 {
     7 - summary.num_duizi + 7u8.saturating_sub(summary.num_kinds)

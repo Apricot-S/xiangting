@@ -9,7 +9,7 @@ use super::standard;
 use crate::bingpai::{Bingpai, BingpaiError, FourPlayer, PlayerRule, ThreePlayer};
 use crate::config::PlayerCount;
 use crate::tile::{TileCounts, TileFlags};
-use crate::tile_count_masks::TileCountMasks;
+use crate::tile_counts::TileCountMasks;
 
 /// Calculates the replacement number (= xiàngtīng number + 1) and unnecessary tiles for a given hand.
 ///

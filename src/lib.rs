@@ -48,9 +48,7 @@ mod swar;
 #[cfg(not(feature = "build-map"))]
 mod tile;
 #[cfg(not(feature = "build-map"))]
-mod tile_count_masks;
-#[cfg(not(feature = "build-map"))]
-mod tile_count_summary;
+mod tile_counts;
 #[cfg(not(feature = "build-map"))]
 mod unnecessary_tiles;
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // This file is part of https://github.com/Apricot-S/xiangting
 
-use crate::tile_count_summary::TileCountSummary;
+use crate::tile_counts::TileCountSummary;
 
 pub(in super::super) fn calculate_replacement_number(summary: &TileCountSummary) -> u8 {
     14 - summary.num_yaojiupai_kinds - u8::from(summary.has_yaojiupai_pair)

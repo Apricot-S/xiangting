@@ -4,7 +4,7 @@
 
 use super::common::YAOJIUPAI_MASKS;
 use crate::tile::TileFlags;
-use crate::tile_count_masks::TileCountMasks;
+use crate::tile_counts::TileCountMasks;
 
 pub(in super::super) fn calculate_unnecessary_tiles(masks: &TileCountMasks) -> (u8, TileFlags) {
     let num_kinds = u8::try_from((masks.present & YAOJIUPAI_MASKS).count_ones()).unwrap();

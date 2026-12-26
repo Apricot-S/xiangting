@@ -3,7 +3,7 @@
 // This file is part of https://github.com/Apricot-S/xiangting
 
 use crate::tile::TileFlags;
-use crate::tile_count_masks::TileCountMasks;
+use crate::tile_counts::TileCountMasks;
 
 pub(in super::super) fn calculate_unnecessary_tiles(masks: &TileCountMasks) -> (u8, TileFlags) {
     let num_kinds = u8::try_from(masks.present.count_ones()).unwrap();
