@@ -9,7 +9,7 @@ use super::standard;
 use crate::bingpai::{Bingpai, BingpaiError, FourPlayer, PlayerRule, ThreePlayer};
 use crate::config::PlayerCount;
 use crate::tile::TileCounts;
-use crate::tile_count_summary::TileCountSummary;
+use crate::tile_counts::TileCountSummary;
 
 /// Calculates the replacement number (= xiàngtīng number + 1) for a given hand.
 ///
