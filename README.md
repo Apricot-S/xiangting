@@ -15,13 +15,12 @@ Documentation:
 ## Performance
 
 Time per random four-player hand, in nanoseconds. Each speedup is relative to the baseline in the same row.
-Measurements are pending.
 
-| Calculation        | xiangting | Baseline                               | Baseline time |   Speedup |
-| ------------------ | --------: | -------------------------------------- | ------------: | --------: |
-| Replacement number |     XXX.X | shanten-dp                             |         XXX.X | **XX.X×** |
-| Necessary tiles    |     XXX.X | xiangting, adding one tile at a time   |         XXX.X | **XX.X×** |
-| Unnecessary tiles  |     XXX.X | xiangting, removing one tile at a time |         XXX.X | **XX.X×** |
+| Calculation        | xiangting | Baseline                               | Baseline time |    Speedup |
+| ------------------ | --------: | -------------------------------------- | ------------: | ---------: |
+| Replacement number |      20.7 | shanten-dp                             |        6769.1 | **326.3×** |
+| Necessary tiles    |      46.2 | xiangting, adding one tile at a time   |         660.5 |  **14.3×** |
+| Unnecessary tiles  |      46.5 | xiangting, removing one tile at a time |         220.7 |   **4.7×** |
 
 [Benchmark methods, hand sizes, and results](docs/benchmarks.md)
 

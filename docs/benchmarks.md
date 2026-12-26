@@ -1,14 +1,14 @@
 # Benchmarks
 
-Measurements are pending. All times are in nanoseconds per hand. Speedup is the baseline time
+All times are in nanoseconds per hand. Speedup is the baseline time
 divided by the xiangting time for the same calculation.
 
 ## Replacement number across libraries
 
 | Library                                                  | Function                       | Time (ns/hand) | 95% confidence interval (ns/hand) |
 | -------------------------------------------------------- | ------------------------------ | -------------: | --------------------------------: |
-| xiangting                                                | `calculate_replacement_number` |          XXX.X |                       XXX.X–XXX.X |
-| [shanten-dp](https://github.com/tomohxx/shanten-dp-rust) | `calc_shanten`                 |          XXX.X |                       XXX.X–XXX.X |
+| xiangting                                                | `calculate_replacement_number` |           20.7 |                         20.7–20.8 |
+| [shanten-dp](https://github.com/tomohxx/shanten-dp-rust) | `calc_shanten`                 |         6769.1 |                     6698.1–6845.0 |
 
 The replacement number is the shanten number plus one. Both calls consider standard hands,
 seven pairs, and thirteen orphans when applicable. The benchmark uses the overall replacement
@@ -21,10 +21,10 @@ Both methods use xiangting. The [baseline](../benches/baseline.rs) first calls
 
 | Calculation       | Method                          | Time (ns/hand) | 95% confidence interval (ns/hand) |
 | ----------------- | ------------------------------- | -------------: | --------------------------------: |
-| Necessary tiles   | `calculate_necessary_tiles`     |          XXX.X |                       XXX.X–XXX.X |
-| Necessary tiles   | Recalculate after each addition |          XXX.X |                       XXX.X–XXX.X |
-| Unnecessary tiles | `calculate_unnecessary_tiles`   |          XXX.X |                       XXX.X–XXX.X |
-| Unnecessary tiles | Recalculate after each removal  |          XXX.X |                       XXX.X–XXX.X |
+| Necessary tiles   | `calculate_necessary_tiles`     |           46.2 |                         46.1–46.4 |
+| Necessary tiles   | Recalculate after each addition |          660.5 |                       658.0–663.1 |
+| Unnecessary tiles | `calculate_unnecessary_tiles`   |           46.5 |                         46.4–46.7 |
+| Unnecessary tiles | Recalculate after each removal  |          220.7 |                       220.1–221.3 |
 
 - **Necessary tiles:** Add one tile of each type with fewer than four copies in the hand.
   Keep the types that lower the replacement number.
@@ -67,11 +67,11 @@ Convert all times to nanoseconds and calculate speedups before rounding to one d
 
 ### Measurement environment
 
-| Item                        | Value |
-| --------------------------- | ----- |
-| CPU                         | TBD   |
-| Operating system            | TBD   |
-| Rust compiler (`rustc -Vv`) | TBD   |
-| Build flags (`RUSTFLAGS`)   | TBD   |
-| xiangting commit            | TBD   |
-| shanten-dp version          | TBD   |
+| Item                        | Value                                                  |
+| --------------------------- | ------------------------------------------------------ |
+| CPU                         | Intel Core i7-11370H @ 3.30 GHz                        |
+| Operating system            | Windows 11 (build 26300)                               |
+| Rust compiler (`rustc -Vv`) | 1.101.0 (4fe83d837 2026-12-22), x86_64-pc-windows-msvc |
+| Build flags (`RUSTFLAGS`)   | None                                                   |
+| xiangting commit            | `8c5496b`                                              |
+| shanten-dp version          | 0.3.3                                                  |
