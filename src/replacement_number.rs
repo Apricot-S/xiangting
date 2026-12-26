@@ -9,6 +9,7 @@ use super::standard;
 use crate::bingpai::{Bingpai, BingpaiError, FourPlayer, PlayerRule, ThreePlayer};
 use crate::config::PlayerCount;
 use crate::tile::TileCounts;
+use crate::tile_count_summary::TileCountSummary;
 
 /// Calculates the replacement number (= xiàngtīng number + 1) for a given hand.
 ///
@@ -84,10 +85,11 @@ fn calculate_for<R: PlayerRule>(tile_counts: &TileCounts) -> Result<ByHandType<u
         return Ok(ByHandType::standard_only(standard));
     }
 
+    let summary = TileCountSummary::new(&bingpai);
     Ok(ByHandType::from_numbers(
         standard,
-        qiduizi::calculate_replacement_number(&bingpai),
-        shisanyao::calculate_replacement_number(&bingpai),
+        qiduizi::calculate_replacement_number(&summary),
+        shisanyao::calculate_replacement_number(&summary),
     ))
 }
 
